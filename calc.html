@@ -206,6 +206,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 <div class="seg" style="flex:1;">
 <button type="button" data-rate="10" aria-pressed="true">10%</button>
 <button type="button" data-rate="8" aria-pressed="false">8%</button>
+<button type="button" data-rate="1" aria-pressed="false" aria-label="1%（飲食料品・2027年4月から2029年3月まで）">1%</button>
 </div>
 </div>
 <div class="opt-row" role="group" aria-label="消費税の端数処理">
@@ -249,7 +250,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 <button type="button" data-act="dot" aria-label="小数点">.</button>
 <button type="button" class="eq" data-act="equals" aria-label="イコール">=</button>
 </div>
-<p class="note">源泉税は報酬額（100万円以下の部分 10.21%、超える部分 20.42%、1円未満切り捨て）で、税務ツールボックスの「報酬源泉計算」と同じ計算です。端数処理の切替は消費税の計算だけに使います。</p>
+<p class="note">源泉税は報酬額（100万円以下の部分 10.21%、超える部分 20.42%、1円未満切り捨て）で、税務ツールボックスの「報酬源泉計算」と同じ計算です。端数処理の切替は消費税の計算だけに使います。税率1%は、2027年4月1日から2029年3月31日までの飲食料品（外食・酒類を除く）に使います。新聞の軽減税率は8%のままです。</p>
 </section>
 
 <!-- ===== 日付 ===== -->
@@ -352,7 +353,7 @@ function divRound(n, den, mode){
   return q;
 }
 
-// --- 消費税（税率は画面の 10% / 8% 切替の値をそのまま使う） ---
+// --- 消費税（税率は画面の 10% / 8% / 1% 切替の値をそのまま使う） ---
 // 税抜金額から税額と税込金額。
 function taxFromExclusive(excl, rate, mode){
   var tax = divRound(excl * rate, 100, mode);
@@ -603,7 +604,7 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
   var SETTINGS_KEY = 'taxcalc-settings-v1';
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
-    if (saved && (saved.rate === 10 || saved.rate === 8)) settings.rate = saved.rate;
+    if (saved && (saved.rate === 10 || saved.rate === 8 || saved.rate === 1)) settings.rate = saved.rate;
     if (saved && ROUND_LABEL[saved.rounding]) settings.rounding = saved.rounding;
   } catch (err) {}
   function syncSettings(){

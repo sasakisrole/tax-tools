@@ -1,8 +1,9 @@
 "use strict";
 // 現状固定テスト（beta.html・nozei-calendar.html・beppyou4-keisan.html）
 //
-// ここにある期待値は、テストを書いた時点のコードが返した値をそのまま記録したもので、
+// ここにある期待値の多くは、テストを書いた時点のコードが返した値をそのまま記録したもので、
 // 税額・保険料・控除額・最低賃金・有給日数・納期限などが法令や公表資料に照らして正しいかは確かめていない。
+// 公表資料から作った期待値で確かめるテストは primary-source.test.js にある。
 // 目的は「意図せず計算結果が変わったこと」に気づくことだけ。計算を意図して直したときは、
 // 直した理由を確かめたうえで、ここの期待値も新しい出力に合わせて書き換える。
 //
@@ -205,22 +206,26 @@ function loadPage(fileName, options = {}) {
     }
   });
 
-  test("現状固定: マネーフローの給与所得控除は区分の境目の前後でこの値を返す", () => {
-    // 1,625,001円で 650,000円を下回る値になる点も含め、今の出力をそのまま記録している。
+  test("マネーフローの給与所得（令和8年分）は国税庁 No.1410 の区分どおりになる", () => {
+    // 660万円未満は所得税法別表第五の4,000円きざみで求める
     const cases = [
-      [1625000, 650000],
-      [1625001, 550000.4],
-      [1800000, 620000],
-      [1800001, 620000.2999999999],
-      [3600000, 1160000],
-      [3600001, 1160000.2000000002],
-      [6600000, 1760000],
-      [6600001, 1760000.1],
-      [8500000, 1950000],
-      [8500001, 1950000]
+      [740000, 0],
+      [1900000, 1160000],
+      [2190999, 1450999],
+      [2191000, 1451000],
+      [2196000, 1456000],
+      [2199999, 1456000],
+      [2200000, 1460000],
+      [3600000, 2440000],
+      [3603999, 2440000],
+      [3604000, 2443200],
+      [6599999, 4836800],
+      [6600000, 4840000],
+      [8500000, 6550000],
+      [8500001, 6550001]
     ];
     for (const [annual, expected] of cases) {
-      assert.equal(api.mfCalcKyuyoKojo(annual), expected, `年収 ${annual}`);
+      assert.equal(api.mfCalcKyuyoShotoku(annual), expected, `年収 ${annual}`);
     }
   });
 
@@ -263,14 +268,14 @@ function loadPage(fileName, options = {}) {
   test("現状固定: マネーフロー全体の結果（万円）", () => {
     const cases = [
       // 画面の初期値（売上3,000万・役員報酬1,200万・経費300万）
-      [[3000, 1200, 300], { revenue: 3000, salary: 1200, expenses: 300, corpIncome: 1500, totalCorpTax: 445, corpRetained: 1055, socialIns: 142, companySocialIns: 142, incomeTax: 124, residentTax: 83, personalTakeHome: 852, totalTax: 935 }],
-      [[1000, 600, 200], { revenue: 1000, salary: 600, expenses: 200, corpIncome: 200, totalCorpTax: 50, corpRetained: 150, socialIns: 91, companySocialIns: 91, incomeTax: 19, residentTax: 31, personalTakeHome: 459, totalTax: 282 }],
+      [[3000, 1200, 300], { revenue: 3000, salary: 1200, expenses: 300, corpIncome: 1355, totalCorpTax: 394, corpRetained: 961, socialIns: 142, companySocialIns: 145, incomeTax: 123, residentTax: 82, personalTakeHome: 853, totalTax: 886 }],
+      [[1000, 600, 200], { revenue: 1000, salary: 600, expenses: 200, corpIncome: 107, totalCorpTax: 27, corpRetained: 80, socialIns: 91, companySocialIns: 93, incomeTax: 15, residentTax: 30, personalTakeHome: 464, totalTax: 256 }],
       // 役員報酬が「売上 − 経費」を超えると、その上限まで切り詰められる
-      [[1000, 2000, 300], { revenue: 1000, salary: 700, expenses: 300, corpIncome: 0, totalCorpTax: 0, corpRetained: 0, socialIns: 107, companySocialIns: 107, incomeTax: 29, residentTax: 37, personalTakeHome: 527, totalTax: 281 }],
+      [[1000, 2000, 300], { revenue: 1000, salary: 700, expenses: 300, corpIncome: 0, totalCorpTax: 0, corpRetained: 0, socialIns: 107, companySocialIns: 110, incomeTax: 27, residentTax: 37, personalTakeHome: 529, totalTax: 281 }],
       // 経費が売上を超え、役員報酬0円のとき
-      [[500, 0, 600], { revenue: 500, salary: 0, expenses: 600, corpIncome: 0, totalCorpTax: 0, corpRetained: 0, socialIns: 14, companySocialIns: 14, incomeTax: 0, residentTax: 1, personalTakeHome: 0, totalTax: 28 }],
+      [[500, 0, 600], { revenue: 500, salary: 0, expenses: 600, corpIncome: 0, totalCorpTax: 0, corpRetained: 0, socialIns: 0, companySocialIns: 0, incomeTax: 0, residentTax: 0, personalTakeHome: 0, totalTax: 0 }],
       // スライダーの上限付近
-      [[10000, 5000, 0], { revenue: 10000, salary: 5000, expenses: 0, corpIncome: 5000, totalCorpTax: 1670, corpRetained: 3330, socialIns: 171, companySocialIns: 171, incomeTax: 1613, residentTax: 460, personalTakeHome: 2757, totalTax: 4085 }]
+      [[10000, 5000, 0], { revenue: 10000, salary: 5000, expenses: 0, corpIncome: 4826, totalCorpTax: 1609, corpRetained: 3217, socialIns: 171, companySocialIns: 174, incomeTax: 1639, residentTax: 464, personalTakeHome: 2726, totalTax: 4058 }]
     ];
     for (const [args, expected] of cases) {
       assert.deepEqual(plain(api.calcMoneyFlow(...args)), expected, `入力 ${args.join(" / ")}`);
@@ -303,20 +308,24 @@ function loadPage(fileName, options = {}) {
   test("現状固定: 各種の壁（令和8年分）の判定は壁の金額の前後でこう変わる", () => {
     assert.equal(wallSummary("R8", "small", "0"), "全ての壁の手前です");
     assert.equal(wallSummary("R8", "small", "120"), "1個の壁を超過中 / 次の壁（130万の壁）まであと 10.0 万円");
-    assert.equal(wallSummary("R8", "small", "177.9"), "3個の壁を超過中 / 次の壁（178万の壁（旧123万/103万））まであと 0.1 万円");
-    assert.equal(wallSummary("R8", "small", "178"), "4個の壁を超過中 / 次の壁（201万の壁）まであと 23.0 万円");
-    assert.equal(wallSummary("R8", "small", "201"), "全ての壁を超過しています");
+    assert.equal(wallSummary("R8", "small", "177.9"), "4個の壁を超過中 / 次の壁（178万の壁（旧160万））まであと 0.1 万円");
+    assert.equal(wallSummary("R8", "small", "178"), "4個の壁を超過中 / 次の壁（178万の壁（旧160万））まであと 0.0 万円");
+    assert.equal(wallSummary("R8", "small", "178.1"), "5個の壁を超過中 / 次の壁（207万の壁（旧201万））まであと 28.9 万円");
+    assert.equal(wallSummary("R8", "small", "207.1"), "全ての壁を超過しています");
   });
 
   test("現状固定: 各種の壁の106万の壁は従業員51人以上を選んだときだけ数える", () => {
-    assert.equal(wallSummary("R8", "large", "105"), "1個の壁を超過中 / 次の壁（106万の壁）まであと 1.0 万円");
-    assert.equal(wallSummary("R8", "large", "106"), "2個の壁を超過中 / 次の壁（130万の壁）まであと 24.0 万円");
+    assert.equal(wallSummary("R7", "large", "105"), "全ての壁の手前です");
+    assert.equal(wallSummary("R7", "large", "106"), "1個の壁を超過中 / 次の壁（110万の壁（旧100万））まであと 4.0 万円");
+    assert.equal(wallSummary("R7", "small", "106"), "全ての壁の手前です");
+    // 月額8.8万円の要件は2026年10月1日に廃止されたので、令和8年分には106万円の壁がない
+    assert.equal(wallSummary("R8", "large", "118"), "全ての壁の手前です");
   });
 
   test("現状固定: 各種の壁は令和7年分と令和8年分で使う壁が切り替わる", () => {
     assert.equal(wallSummary("R7", "small", "122"), "1個の壁を超過中 / 次の壁（123万の壁（旧103万））まであと 1.0 万円");
-    assert.equal(wallSummary("R7", "small", "123"), "2個の壁を超過中 / 次の壁（130万の壁）まであと 7.0 万円");
-    assert.equal(wallSummary("R7", "small", "150"), "4個の壁を超過中 / 次の壁（201万の壁）まであと 51.0 万円");
+    assert.equal(wallSummary("R7", "small", "123.1"), "2個の壁を超過中 / 次の壁（130万の壁）まであと 6.9 万円");
+    assert.equal(wallSummary("R7", "small", "150"), "3個の壁を超過中 / 次の壁（160万の壁（旧103万））まであと 10.0 万円");
   });
 
   test("現状固定: 各種の壁は数字でない年収を受け付けずアラートを出す", () => {
@@ -347,16 +356,16 @@ function loadPage(fileName, options = {}) {
   test("現状固定: ふるさと納税の上限額は年分の切り替えで住民税所得割の概算が変わる", () => {
     const r8 = furusato("R8", "6000000", "1500000");
     assert.equal(r8.yearLabel, "令和8年分（2026年）");
-    assert.deepEqual(furusatoNumbers(r8), { taxableIncome: 4500000, incomeTaxRate: 0.2, juuminTaxBase: 508500, juuminMode: "approx", limit: 148162, incomeTaxDeduction: 29846, juuminBasicDeduction: 14616, juuminSpecialDeduction: 101699 });
+    assert.deepEqual(furusatoNumbers(r8), { taxableIncome: 4500000, incomeTaxRate: 0.2, juuminTaxBase: 471500, juuminMode: "approx", limit: 137527, incomeTaxDeduction: 27674, juuminBasicDeduction: 13552, juuminSpecialDeduction: 94299 });
 
     const r7 = furusato("R7", "6000000", "1500000");
     assert.equal(r7.yearLabel, "令和7年分（2025年）");
-    assert.deepEqual(furusatoNumbers(r7), { taxableIncome: 4500000, incomeTaxRate: 0.2, juuminTaxBase: 452500, juuminMode: "approx", limit: 132066, incomeTaxDeduction: 26559, juuminBasicDeduction: 13006, juuminSpecialDeduction: 90499 });
+    assert.deepEqual(furusatoNumbers(r7), { taxableIncome: 4500000, incomeTaxRate: 0.2, juuminTaxBase: 467500, juuminMode: "approx", limit: 136377, incomeTaxDeduction: 27439, juuminBasicDeduction: 13437, juuminSpecialDeduction: 93499 });
 
-    // 令和6年分は令和7年分と同じ補正額で計算される
+    // 令和6年分の基礎控除の差は5万円
     const r6 = furusato("R6", "6000000", "1500000");
     assert.equal(r6.yearLabel, "令和6年分（2024年）");
-    assert.deepEqual(furusatoNumbers(r6), furusatoNumbers(r7));
+    assert.deepEqual(furusatoNumbers(r6), { taxableIncome: 4500000, incomeTaxRate: 0.2, juuminTaxBase: 452500, juuminMode: "approx", limit: 132066, incomeTaxDeduction: 26559, juuminBasicDeduction: 13006, juuminSpecialDeduction: 90499 });
   });
 
   test("現状固定: ふるさと納税の上限額は住民税所得割を直接入力するとその額を使う", () => {
@@ -378,10 +387,10 @@ function loadPage(fileName, options = {}) {
 
   test("現状固定: ふるさと納税の上限額は高い税率の区分でこの値を返す", () => {
     const rate40 = furusato("R8", "20000000", "1999000");
-    assert.deepEqual(furusatoNumbers(rate40), { taxableIncome: 18001000, incomeTaxRate: 0.4, juuminTaxBase: 1858600, juuminMode: "approx", limit: 758143, incomeTaxDeduction: 308808, juuminBasicDeduction: 75614, juuminSpecialDeduction: 371719 });
+    assert.deepEqual(furusatoNumbers(rate40), { taxableIncome: 18001000, incomeTaxRate: 0.4, juuminTaxBase: 1816600, juuminMode: "approx", limit: 741056, incomeTaxDeduction: 301830, juuminBasicDeduction: 73905, juuminSpecialDeduction: 363319 });
 
     const rate45 = furusato("R8", "50000000", "2000000");
-    assert.deepEqual(furusatoNumbers(rate45), { taxableIncome: 48000000, incomeTaxRate: 0.45, juuminTaxBase: 4858500, juuminMode: "approx", limit: 2207652, incomeTaxDeduction: 1013386, juuminBasicDeduction: 220565, juuminSpecialDeduction: 971699 });
+    assert.deepEqual(furusatoNumbers(rate45), { taxableIncome: 48000000, incomeTaxRate: 0.45, juuminTaxBase: 4800000, juuminMode: "approx", limit: 2181094, incomeTaxDeduction: 1001184, juuminBasicDeduction: 217909, juuminSpecialDeduction: 959999 });
   });
 
   test("現状固定: ふるさと納税は入力が0円・課税所得0円のとき計算せずアラートを出す", () => {
@@ -389,8 +398,10 @@ function loadPage(fileName, options = {}) {
     assert.deepEqual(page.alerts, ["総所得金額等を入力してください"]);
     assert.equal(furusato("R8", "100", "0"), undefined);
     assert.deepEqual(page.alerts, ["所得控除合計額を入力してください"]);
-    assert.equal(furusato("R7", "1000000", "1000000"), undefined);
-    assert.deepEqual(page.alerts, ["課税所得が0円以下のため、ふるさと納税の控除メリットがありません"]);
+    // 所得税が0円でも住民税の所得割があれば、特例分の控除を受けられる
+    assert.equal(furusato("R7", "1000000", "1000000").limit, 13661);
+    assert.equal(furusato("R7", "1000000", "1600000"), undefined);
+    assert.deepEqual(page.alerts, ["住民税の所得割がないため、ふるさと納税の控除メリットがありません"]);
   });
 
   const ptDate = (text) => api.ptDate(text);
@@ -567,12 +578,12 @@ function loadPage(fileName, options = {}) {
       "residentTax|法人住民税 確定|200000|2026-05-31",
       "enterpriseTax|法人事業税 確定|300000|2026-05-31",
       "consumptionNational|消費税国税 確定|2000000|2026-05-31",
-      "consumptionLocal|地方消費税 確定|564103|2026-05-31",
+      "consumptionLocal|地方消費税 確定|564100|2026-05-31",
       "corpTax|法人税 中間|500000|2026-11-30",
       "residentTax|法人住民税 中間|100000|2026-11-30",
       "enterpriseTax|法人事業税 中間|150000|2026-11-30",
       "consumptionNational|消費税国税 中間|1000000|2026-11-30",
-      "consumptionLocal|地方消費税 中間|282051|2026-11-30"
+      "consumptionLocal|地方消費税 中間|282000|2026-11-30"
     ]);
   });
 
@@ -585,7 +596,7 @@ function loadPage(fileName, options = {}) {
       "residentTax|法人住民税 確定|50000|2026-05-31",
       "enterpriseTax|法人事業税 確定|40000|2026-05-31",
       "consumptionNational|消費税国税 確定|480000|2026-05-31",
-      "consumptionLocal|地方消費税 確定|135385|2026-05-31"
+      "consumptionLocal|地方消費税 確定|135300|2026-05-31"
     ]);
 
     // 中間の法人税・消費税（国税）は100円未満切捨て（国税通則法119条1項）。地方税分は丸めず半分の値のまま持つ
@@ -597,7 +608,7 @@ function loadPage(fileName, options = {}) {
       "residentTax|法人住民税 中間|25000.5|2026-11-30",
       "enterpriseTax|法人事業税 中間|20000.5|2026-11-30",
       "consumptionNational|消費税国税 中間|240000|2026-11-30",
-      "consumptionLocal|地方消費税 中間|67692|2026-11-30"
+      "consumptionLocal|地方消費税 中間|67600|2026-11-30"
     ]);
   });
 
@@ -608,14 +619,14 @@ function loadPage(fileName, options = {}) {
     assert.deepEqual(result.events, [
       "corpTax|法人税 確定|1000000|2027-02-28",
       "consumptionNational|消費税国税 確定|4000001|2027-02-28",
-      "consumptionLocal|地方消費税 確定|1128205|2027-02-28",
+      "consumptionLocal|地方消費税 確定|1128200|2027-02-28",
       "corpTax|法人税 中間|500000|2027-08-31",
       "consumptionNational|消費税国税 中間|1000000|2027-05-31",
-      "consumptionLocal|地方消費税 中間|282051|2027-05-31",
+      "consumptionLocal|地方消費税 中間|282000|2027-05-31",
       "consumptionNational|消費税国税 中間|1000000|2027-08-31",
-      "consumptionLocal|地方消費税 中間|282051|2027-08-31",
+      "consumptionLocal|地方消費税 中間|282000|2027-08-31",
       "consumptionNational|消費税国税 中間|1000000|2027-11-30",
-      "consumptionLocal|地方消費税 中間|282051|2027-11-30"
+      "consumptionLocal|地方消費税 中間|282000|2027-11-30"
     ]);
   });
 
@@ -629,8 +640,8 @@ function loadPage(fileName, options = {}) {
     assert.equal(national[2], "consumptionNational|消費税国税 中間2|4000000|2026-05-31");
     assert.equal(national[11], "consumptionNational|消費税国税 中間11|4000000|2027-02-28");
     const local = result.events.filter((line) => line.startsWith("consumptionLocal|"));
-    assert.equal(local[0], "consumptionLocal|地方消費税 確定|13538462|2026-03-31");
-    assert.ok(local.slice(1).every((line) => line.includes("|1128205|")), local.join("\n"));
+    assert.equal(local[0], "consumptionLocal|地方消費税 確定|13538400|2026-03-31");
+    assert.ok(local.slice(1).every((line) => line.includes("|1128200|")), local.join("\n"));
   });
 
   test("現状固定: 納税カレンダー（法人）の2月決算と決算月未選択", () => {
@@ -671,9 +682,9 @@ function loadPage(fileName, options = {}) {
       "enterpriseTax|個人事業税 1期|30000|2026-08-31",
       "enterpriseTax|個人事業税 2期|30000|2026-11-30",
       "consumptionNational|消費税国税 中間|300000|2026-08-31",
-      "consumptionLocal|地方消費税 中間|84615|2026-08-31",
+      "consumptionLocal|地方消費税 中間|84600|2026-08-31",
       "consumptionNational|消費税国税 確定|300000|2027-03-31",
-      "consumptionLocal|地方消費税 確定|84616|2027-03-31"
+      "consumptionLocal|地方消費税 確定|84600|2027-03-31"
     ]);
   });
 

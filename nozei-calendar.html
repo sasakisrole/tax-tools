@@ -677,7 +677,7 @@ th {
             <input class="money-input" data-path="corporate.prevYear.consumptionTaxNational" inputmode="numeric" min="0" type="text" placeholder="例: 6,000,000">
           </div>
         </div>
-        <p class="note">中間の法人税・消費税（国税）は100円未満を切り捨てます。消費税の地方消費税分は、国税部分の基礎額に 22/78 を乗じて円未満四捨五入で自動配置します。法人住民税・事業税と地方消費税は、実際には税目の内訳ごとに100円未満を切り捨てるため、数十円〜数百円ずれることがあります。</p>
+        <p class="note">中間の法人税・消費税（国税）は100円未満を切り捨てます。消費税の地方消費税分は、国税部分に 22/78 を乗じて100円未満を切り捨てます。法人住民税・事業税は、実際には税目の内訳ごとに100円未満を切り捨てるため、数十円〜数百円ずれることがあります。</p>
       </div>
     </div>
     <div class="result-card">
@@ -823,8 +823,7 @@ th {
 
 <script>
 const BASE_YEAR = new Date().getFullYear();
-const LOCAL_CONSUMPTION_RATE = 22 / 78;
-// 国税の確定金額は100円未満切捨て（国税通則法119条1項）。地方税分は税目内訳ごとに切り捨てるため、ここでは丸めない。
+// 国税の確定金額は100円未満切捨て（国税通則法119条1項）。法人住民税・事業税は税目の内訳ごとに切り捨てるため、ここでは丸めない。
 function floorHundred(amount) {
   return Math.floor(Math.floor(amount) / 100) * 100;
 }
@@ -1016,8 +1015,9 @@ function lastDayOfMonth(year, month) {
   return new Date(year, month, 0).getDate();
 }
 
+// 地方消費税 = 消費税（国税）×22/78。税額は100円未満切捨て（地方税法72条の87・20条の4の2第3項）
 function roundLocalConsumption(nationalTax) {
-  return Math.round(nationalTax * LOCAL_CONSUMPTION_RATE);
+  return floorHundred(floorHundred(nationalTax) * 22 / 78);
 }
 
 function addEvent(events, options) {
@@ -1265,7 +1265,7 @@ function placeholderHtml(text) {
 }
 
 function renderScheduleNote(showFilingExtensionNote, events, mode) {
-  const deadlineNote = "※表示日付は補正前の基準日。土日祝の場合は翌営業日に補正されるため、実際の納期限は必ず確認してください。";
+  const deadlineNote = "※表示日付は補正前の基準日。土日祝・12月29日〜31日の場合は翌営業日に補正されるため、実際の納期限は必ず確認してください。";
   const extensionNote = showFilingExtensionNote ? "<br>※消費税の確定申告期限の延長特例を受けている法人は期限が異なります。" : "";
   const holidayNote = (events || []).some(function(event) { return event.year > HOLIDAY_LAST_YEAR; })
     ? "<br>※" + (HOLIDAY_LAST_YEAR + 1) + "年以降の祝日は内閣府の公表前のため、土日だけで判定しています。"
@@ -1392,6 +1392,8 @@ const HOLIDAYS = {
 const HOLIDAY_LAST_YEAR = Math.max.apply(null, Object.keys(HOLIDAYS).map(function(key) { return Number(key.slice(0, 4)); }));
 
 function holidayName(date) {
+  // 国税の期限は12月29日〜31日も翌日に延びる（国税通則法施行令2条2項）
+  if (date.getMonth() === 11 && date.getDate() >= 29) return "年末の閉庁日";
   const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
   return HOLIDAYS[key] || "";
 }

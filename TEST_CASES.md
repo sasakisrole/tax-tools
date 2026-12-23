@@ -15,24 +15,26 @@ index.html のホーム画面「計算エンジン検証」ボタンで自動実
 
 | # | 項目 | 場所 | 備考 |
 |---|------|------|------|
-| 1 | 協会けんぽ料率（大阪府） | `KENPO_RATES` オブジェクト | 健保・介護・厚年・子育て支援金 |
-| 2 | 給与所得控除テーブル | `calcKyuyoKojo(annual, year)` | R8: 220万以下は74万（それより上はR7と同じ） |
+| 1 | 協会けんぽ料率（大阪府） | `KENPO_RATES` オブジェクト | 健保・介護・厚年・子育て支援金。1万分の1単位の整数で持つ |
+| 2 | 給与所得控除テーブル | `calcKyuyoKojo(annual, year)` | R8: 220万以下は74万、R7: 190万以下は65万。給与所得は `calcKyuyoShotoku()` |
 | 3 | 基礎控除（所得税） | `calcKisoKojo(shotoku, year)` | 高所得逓減あり |
-| 4 | 住民税基礎控除 | `calcYakuin()` 内 `juminKisoKojo` | R8/R9は43万（変更なし）|
-| 5 | 住民税 配偶者・扶養控除額 | `calcYakuin()` 内 `juminHaigusha` / `juminFuyoKojo` | R8: 変更なし |
+| 4 | 住民税（基礎控除・調整控除・均等割・非課税） | `calcJuminzei()` | 大阪市の計算例で確かめる |
+| 5 | 住民税 配偶者・扶養控除額 | `calcJuminzei()` | R8: 変更なし |
 | 6 | 所得税 配偶者・扶養控除額 | `calcYakuin()` 内 `haigusha` / `fuyoKojo` | R8: 変更なし |
 | 7 | 源泉徴収税額表 | `gensenTables` オブジェクト | 国税庁の月額表から転記 |
 | 8 | 年度セレクト（役員報酬） | `<select id="yakuin-year">` | 新年度 option 追加 |
 | 9 | 年度セレクト（源泉徴収） | `<select id="gensen-year">` | 新年度 option 追加 |
-| 10 | ゴールデンテスト追加 | `runGoldenTests()` 内 `tests` 配列 | 新年度の境界値を追加 |
+| 10 | 国民健康保険料率 | `KOKUHO_RATES` オブジェクト | 大阪市の公表値。限度額・軽減の判定額も年度ごとに確かめる |
+| 11 | ゴールデンテスト追加 | `runGoldenTests()` 内 `tests` 配列 | 新年度の境界値を追加 |
+| 12 | 公表資料との突き合わせ | `tests/primary-source.test.js` | 期待値はページの出力でなく公表資料から作る |
 
 ### beta.html
 
 | # | 項目 | 場所 | 備考 |
 |---|------|------|------|
-| 1 | 国民健康保険料率 | `KOKUHO_RATES` オブジェクト | 大阪府統一料率 |
+| 1 | 各種の壁 | `WALLS_BY_YEAR` | 控除の合計から作り直し、本文と注記もそろえる |
 | 2 | ふるさと納税 年度セレクト | `<select id="furusato-year">` | 新年度 option 追加・デフォルト化 |
-| 3 | 年度ラベル | `calcFurusato()` 内 `yearLabel` | 三項演算子に新年度を追加 |
+| 3 | 年度ラベル | `calcFurusato()` 内 `yearLabel` | 基礎控除の差は `incomeTaxKisoKojo()` / `residentKisoKojo()` に新年度を追加 |
 | 4 | パート労務チェック 最低賃金 | `MW_PREF` / `MW_YEARS` / `MW_NEXT_REVISION` | 税制改正とは別サイクル。下の「毎年10月」を参照 |
 
 ---

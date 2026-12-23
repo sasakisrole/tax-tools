@@ -146,7 +146,7 @@ test("REQ-3 個人の年11回は5月末に3回、以後は翌年1月末まで", 
     "2026/5/31", "2026/5/31", "2026/5/31", "2026/6/30", "2026/7/31", "2026/8/31",
     "2026/9/30", "2026/10/31", "2026/11/30", "2026/12/31", "2027/1/31"
   ]);
-  assert.match(scheduleRows(page.result("individual")).get("2026/5"), /15,384,615円/);
+  assert.match(scheduleRows(page.result("individual")).get("2026/5"), /15,384,600円/);
 });
 
 test("REQ-3 延長特例の注記は法人の年11回が載る表にだけ出る", () => {
@@ -217,7 +217,7 @@ test("REQ-6 個人の消費税確定は同じ年の中間を差し引いた見�
   assert.deepEqual(amountsOf(events, "consumptionNational", "中間"), [1000000, 1000000, 1000000]);
   assert.deepEqual(amountsOf(events, "consumptionNational", "確定"), [1000001]);
   const localInterim = amountsOf(events, "consumptionLocal", "中間").reduce((a, b) => a + b, 0);
-  assert.deepEqual(amountsOf(events, "consumptionLocal", "確定"), [Math.round(4000001 * 22 / 78) - localInterim]);
+  assert.deepEqual(amountsOf(events, "consumptionLocal", "確定"), [1128200 - localInterim]);
   const corporateNote = /法人の確定欄は前期の年税額そのままです/;
   page.api.setState({ corporate: { fiscalMonth: 3, prevYear: { corpTax: 800000 } } });
   assert.match(page.result("corporate"), corporateNote);
@@ -236,8 +236,8 @@ test("REQ-7 予定納税・中間の国税は100円未満を切り捨て、要�
   const corporate = page.api.calculateCorporate().events;
   assert.deepEqual(amountsOf(corporate, "corpTax", "中間"), [500000]);
   assert.deepEqual(amountsOf(corporate, "consumptionNational", "中間"), [1500000, 1500000, 1500000]);
-  // 地方消費税は切捨て前の基礎額（1,500,075円）×22/78 の円未満四捨五入
-  assert.deepEqual(amountsOf(corporate, "consumptionLocal", "中間"), [423098, 423098, 423098]);
+  // 地方消費税は国税の中間額（1,500,000円）×22/78 の100円未満切捨て
+  assert.deepEqual(amountsOf(corporate, "consumptionLocal", "中間"), [423000, 423000, 423000]);
 
   // 前期20万1円は半額が10万円を超えるので中間が出る（切捨て後は10万円ちょうど）
   page.api.setState({ corporate: { fiscalMonth: 3, prevYear: { corpTax: 200001 } } });

@@ -611,7 +611,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .wall-map-axis {
   position: relative;
-  height: 60px;
+  height: 80px;
   margin: 0 10px;
 }
 .wall-map-line {
@@ -795,6 +795,7 @@ footer {
 <details class="changelog">
 <summary>更新履歴（サイト）</summary>
 <ul>
+<li>v2.6.0 (2026-12-23) 壁一覧・ふるさと納税・マネーフローの金額を公表資料と照合して訂正。壁一覧・ふるさと納税の印刷が白紙になる不具合を修正</li>
 <li>v2.5.0 (2026-11-23) 納税予測カレンダーを正式版へ移動（トップページから開けます）</li>
 <li>v2.4.0 (2026-11-23) 別表4所得金額計算を正式版へ移動（トップページから開けます）</li>
 <li>v2.3.0 (2026-10-01) パート労務チェック：令和8年度の地域別最低賃金を収録</li>
@@ -840,7 +841,7 @@ footer {
 <dt>注意点</dt>
 <dd>
 <ul>
-<li>106万の壁は勤務先の従業員数等の要件あり。全員に適用されるわけではありません</li>
+<li>106万の壁（月額8.8万円の要件）は2026年10月1日に廃止。従業員51人以上の勤務先で週20時間以上働く人（学生を除く）は、年収に関係なく勤務先の社会保険に加入します</li>
 <li>130万の壁は「見込み年収」で判定。月108,334円以上が継続する場合に該当</li>
 <li>配偶者控除・配偶者特別控除は世帯主の合計所得が1,000万円以下が前提</li>
 </ul>
@@ -924,11 +925,12 @@ footer {
 <button class="btn" onclick="printWalls()" style="background:var(--action-bg);">壁一覧を印刷</button>
 </div>
 <div class="note" id="wall-note">
-    ※ 令和8年分（2026年分）の税制改正大綱に基づく概算です。基礎控除95万円（本則62万+上乗せ）・給与所得控除最低74万円（本則69万+特例5万）で計算しています。<br/>
+    ※ 令和8年分（2026年分）の税制で計算しています。基礎控除104万円（合計所得489万円以下の場合）・給与所得控除最低74万円。<br/>
+    ※ 勤務先が51人以上で週20時間以上働く人（学生を除く）は、2026年10月1日から年収に関係なく勤務先の社会保険に加入します。<br/>
     ※ 社会保険の壁は健康保険組合・協会けんぽの運用により判定が異なる場合があります。<br/>
     ※ 住民税の非課税基準は自治体により異なります（大阪市の場合で表示）。
   </div>
-<div class="page-changelog">更新: v1.2.0 (2026-04-01) 壁マップ（数直線チャート）追加・印刷対応 | v1.1.0 (2026-04-01) 令和8年分データ追加・年度切替・印刷機能 | v1.0.0 (2026-04-01) 初版作成</div>
+<div class="page-changelog">更新: v1.3.0 (2026-12-23) 壁の金額を成立した税制・現在の社会保険の要件に合わせて全面的に訂正（令和7年分：住民税110万・所得税160万・配偶者特別控除の満額160万、令和8年分：住民税119万・満額169万・終了207万、106万の壁の廃止） | v1.2.0 (2026-04-01) 壁マップ（数直線チャート）追加・印刷対応 | v1.1.0 (2026-04-01) 令和8年分データ追加・年度切替・印刷機能 | v1.0.0 (2026-04-01) 初版作成</div>
 </div>
 <!-- ===== 印刷用壁一覧資料（通常時は非表示） ===== -->
 <div id="wall-print-area" style="display:none;"></div>
@@ -1001,9 +1003,10 @@ footer {
 <p class="note">
     ※ 住宅ローン控除は考慮していません。該当する場合は上限額が<strong>過大</strong>に算出されます<br/>
     ※ 住民税所得割額を入力した場合は実額ベースで計算。未入力の場合は年度ごとの基礎控除差を自動補正した概算で計算します<br/>
-    ※ 生命保険料控除等の住民税固有の控除差は未反映のため、概算との誤差が数千〜数万円生じる場合があります
+    ※ 生命保険料控除等の住民税固有の控除差は未反映のため、概算との誤差が数千〜数万円生じる場合があります<br/>
+    ※ 令和9年分の寄附からは、住民税の特例分の控除に193万円の上限が加わります（この画面は令和8年分までに対応）
   </p>
-<div class="page-changelog">更新: v1.6.1 (2026-04-09) タブ切替が動作しないバグを修正 | v1.6.0 (2026-04-07) 住民税所得割概算を基礎控除差で自動補正 | v1.5.0 (2026-04-07) R8+概算時の住民税基礎控除差警告 | v1.4.0 (2026-04-07) 令和8年分を年度選択に追加（R8デフォルト） | v1.3.0 (2026-04-07) 住民税所得割額の直接入力対応・役員報酬連携時は実額自動セット | v1.2.0 (2026-04-07) 役員報酬シミュレーションへのリンク追加 | v1.1.0 (2026-04-07) 役員報酬シミュレーションとlocalStorage連携 | v1.0.0 (2026-03-27) 初版作成（index.htmlから移動: 2026-04-01）</div>
+<div class="page-changelog">更新: v1.7.0 (2026-12-23) 令和7年分・令和8年分の基礎控除の差を所得に応じた額に訂正（以前は令和7年分を一律5万円、令和8年分を一律61万円で計算） | v1.6.1 (2026-04-09) タブ切替が動作しないバグを修正 | v1.6.0 (2026-04-07) 住民税所得割概算を基礎控除差で自動補正 | v1.5.0 (2026-04-07) R8+概算時の住民税基礎控除差警告 | v1.4.0 (2026-04-07) 令和8年分を年度選択に追加（R8デフォルト） | v1.3.0 (2026-04-07) 住民税所得割額の直接入力対応・役員報酬連携時は実額自動セット | v1.2.0 (2026-04-07) 役員報酬シミュレーションへのリンク追加 | v1.1.0 (2026-04-07) 役員報酬シミュレーションとlocalStorage連携 | v1.0.0 (2026-03-27) 初版作成（index.htmlから移動: 2026-04-01）</div>
 </div>
 <!-- ===== 印刷用ふるさと納税資料（通常時は非表示） ===== -->
 <div id="furusato-print-area" style="display:none;"></div>
@@ -1058,16 +1061,16 @@ footer {
 <span class="mf-notes-arrow" aria-hidden="true">▸</span> 計算条件・注意事項
       </button>
 <div class="mf-notes-body note" id="mf-notes-body" style="margin-top:4px;">
-        ※ 税率・料率は「役員報酬シミュレーション」「必要売上計算」と同一のデータベースを使用しています。<br/>
+        ※ 税率・料率は「役員報酬シミュレーション」（令和8年度）「必要売上計算」と同じ値を使用しています。会社負担の社会保険料は経費として法人の所得から引いています。<br/>
         ※ 消費税、各種税額控除、配偶者・扶養控除、賞与等は考慮していません。<br/>
-        ※ 社会保険料は協会けんぽ（大阪・令和8年度）の料率で計算。40〜64歳（介護保険あり）想定です。<br/>
+        ※ 社会保険料は協会けんぽ（大阪・令和8年度）の料率で計算（会社負担には子ども・子育て拠出金を含む）。40〜64歳（介護保険あり）想定です。<br/>
         ※ 法人税等は実効税率方式（800万以下25%・超35%）で概算しています。<br/>
         ※ 住民税は翌年度課税のため、表示される手取りは当年のキャッシュフローとは異なります。<br/>
         ※ 役員報酬が売上高−経費を超える場合は、超過分を自動的に切り捨てます。
       </div>
 </div>
 </div>
-<div class="page-changelog">更新: v1.0.0 (2026-04-02) 初版作成</div>
+<div class="page-changelog">更新: v1.1.0 (2026-12-23) 会社負担の社会保険料を法人の所得から引くよう訂正。基礎控除・給与所得控除・住民税・報酬0円のときの社会保険料を訂正 | v1.0.0 (2026-04-02) 初版作成</div>
 </div>
 </div>
 <script src="https://www.gstatic.com/charts/loader.js"></script>
@@ -1090,8 +1093,8 @@ window.addEventListener('resize', function() {
 
 // 協会けんぽ料率（大阪）
 var MF_KENPO_RATES = {
-  'R8': { label: '令和8年度', healthOsaka: 0.1013, kaigo: 0.0162, pension: 0.183, kosodate: 0.0023, kisokojo: 580000 },
-  'R7': { label: '令和7年度', healthOsaka: 0.1013, kaigo: 0.0162, pension: 0.183, kosodate: 0, kisokojo: 480000 }
+  // 率は1万分率（1013 は 10.13%）
+  'R8': { label: '令和8年度', healthOsaka: 1013, kaigo: 162, pension: 1830, kosodate: 23, kyoshutsukin: 36 }
 };
 
 // 標準報酬月額テーブル
@@ -1105,14 +1108,33 @@ function mfGetHyojun(monthly) {
   return { health: 1390000, pension: 650000 };
 }
 
-// 給与所得控除（円単位）
-function mfCalcKyuyoKojo(annual) {
-  if (annual <= 1625000) return 650000;
-  if (annual <= 1800000) return annual * 0.4 - 100000;
-  if (annual <= 3600000) return annual * 0.3 + 80000;
-  if (annual <= 6600000) return annual * 0.2 + 440000;
-  if (annual <= 8500000) return annual * 0.1 + 1100000;
-  return 1950000;
+// 給与所得の金額（令和8年分・国税庁 No.1410。660万円未満は所得税法別表第五の4,000円きざみ）
+function mfCalcKyuyoShotoku(annual) {
+  if (annual < 2200000) {
+    if (annual >= 2196000) return 1456000;
+    if (annual >= 2193000) return 1453000;
+    if (annual >= 2191000) return 1451000;
+    return Math.max(annual - 740000, 0);
+  }
+  if (annual < 6600000) {
+    var base = Math.floor(annual / 4000) * 4000;
+    return base <= 3600000 ? base * 7 / 10 - 80000 : base * 8 / 10 - 440000;
+  }
+  return annual <= 8500000 ? Math.floor(annual * 9 / 10) - 1100000 : annual - 1950000;
+}
+
+// 社会保険料の本人負担。折半額の50銭以下は切捨て・50銭超は切上げ。rate は1万分率
+function mfHongin(standard, rate) {
+  return Math.floor((standard * rate + 9999) / 20000);
+}
+
+// 個人住民税（大阪市・扶養なし）。税率は市8%・府2%で、それぞれ100円未満を切り捨てる
+function mfCalcJuminzei(shotoku, socialSelf) {
+  if (shotoku <= 450000) return 0; // 大阪市の非課税基準
+  var kiso = residentKisoKojo(shotoku);
+  var taxable = Math.max(Math.floor((shotoku - socialSelf - kiso) / 1000) * 1000, 0);
+  var chosei = shotoku > 25000000 ? 0 : Math.min(taxable, 50000);
+  return Math.floor((taxable * 8 - chosei * 4) / 10000) * 100 + Math.floor((taxable * 2 - chosei) / 10000) * 100 + 5300;
 }
 
 // 所得税（速算表・基準税額）※復興税は呼び出し元で加算
@@ -1151,14 +1173,6 @@ function calcMoneyFlow(revenueMan, salaryMan, expensesMan) {
 
   var maxSalary = Math.max(0, revenue - expenses);
   if (salary > maxSalary) salary = maxSalary;
-  var corpIncome = revenue - salary - expenses;
-  if (corpIncome < 0) corpIncome = 0;
-
-  // --- 法人税等（実効税率方式） ---
-  var totalCorpTax = mfCalcCorpTax(corpIncome);
-  var corpRetained = corpIncome - totalCorpTax;
-  if (corpRetained < 0) corpRetained = 0;
-
   // --- 個人側（役員報酬シミュレーションと同一ロジック） ---
   var kr = MF_KENPO_RATES['R8']; // 最新年度
   var monthly = Math.round(salary / 12);
@@ -1166,41 +1180,29 @@ function calcMoneyFlow(revenueMan, salaryMan, expensesMan) {
 
   // 社会保険料（40〜64歳・介護保険あり想定）
   var healthRate = kr.healthOsaka + kr.kaigo;
-  var healthTotal = Math.round(h.health * healthRate);
-  var healthSelf = Math.ceil(healthTotal / 2);
-  var healthComp = healthTotal - healthSelf;
+  var paid = salary > 0 ? 12 : 0; // 報酬がなければ社会保険にも入らない
+  var healthSelf = mfHongin(h.health, healthRate);
+  var healthComp = Math.floor(h.health * healthRate / 10000) - healthSelf;
+  var pensionSelf = mfHongin(h.pension, kr.pension);
+  var pensionComp = Math.floor(h.pension * kr.pension / 10000) - pensionSelf;
+  var kosodateSelf = mfHongin(h.health, kr.kosodate);
+  var kosodateComp = Math.floor(h.health * kr.kosodate / 10000) - kosodateSelf;
+  var kyoshutsukin = Math.floor(h.pension * kr.kyoshutsukin / 10000); // 子ども・子育て拠出金（会社だけ）
 
-  var pensionTotal = Math.round(h.pension * kr.pension);
-  var pensionSelf = Math.ceil(pensionTotal / 2);
-  var pensionComp = pensionTotal - pensionSelf;
+  var socialSelf = (healthSelf + pensionSelf + kosodateSelf) * paid;
+  var socialComp = (healthComp + pensionComp + kosodateComp + kyoshutsukin) * paid;
 
-  var kosodateTotal = Math.round(h.health * kr.kosodate);
-  var kosodateSelf = Math.ceil(kosodateTotal / 2);
-  var kosodateComp = kosodateTotal - kosodateSelf;
+  // --- 法人税等（実効税率方式）。会社負担の社会保険料は経費なので、引いた後の所得にかける ---
+  var corpIncome = Math.max(revenue - salary - expenses - socialComp, 0);
+  var totalCorpTax = mfCalcCorpTax(corpIncome);
+  var corpRetained = corpIncome - totalCorpTax;
 
-  var socialSelf = (healthSelf + pensionSelf + kosodateSelf) * 12;
-  var socialComp = (healthComp + pensionComp + kosodateComp) * 12;
+  // 所得税（基礎控除 + 社保控除。復興税込み・100円未満切捨て）
+  var kyuyoShotoku = mfCalcKyuyoShotoku(salary);
+  var taxableIncome = Math.max(Math.floor((kyuyoShotoku - socialSelf - incomeTaxKisoKojo(kyuyoShotoku, 'R8')) / 1000) * 1000, 0);
+  var incomeTax = Math.floor(mfCalcShotokuzei(taxableIncome) * 1021 / 100000) * 100;
 
-  // 給与所得控除
-  var kyuyoKojo = mfCalcKyuyoKojo(salary);
-  var kyuyoShotoku = Math.max(salary - kyuyoKojo, 0);
-
-  // 所得控除（基礎控除 + 社保控除）
-  var kisokojo = kr.kisokojo;
-  var shotokuKojo = socialSelf + kisokojo;
-  var taxableIncome = Math.max(Math.floor((kyuyoShotoku - shotokuKojo) / 1000) * 1000, 0);
-
-  // 所得税（復興税込み）
-  var incomeTaxBase = mfCalcShotokuzei(taxableIncome);
-  var incomeTax = Math.floor(incomeTaxBase * 1.021);
-
-  // 住民税（基礎控除43万、所得割10%、均等割5,000円）
-  var juminKisoKojo = 430000;
-  var juminShotokuKojo = socialSelf + juminKisoKojo;
-  var juminTaxableIncome = Math.max(Math.floor((kyuyoShotoku - juminShotokuKojo) / 1000) * 1000, 0);
-  var juminShotokuWari = Math.max(Math.floor(juminTaxableIncome * 0.10), 0);
-  var juminKintoWari = 5000;
-  var residentTax = juminShotokuWari + juminKintoWari;
+  var residentTax = mfCalcJuminzei(kyuyoShotoku, socialSelf);
 
   var personalTakeHome = salary - socialSelf - incomeTax - residentTax;
   if (personalTakeHome < 0) personalTakeHome = 0;
@@ -1980,15 +1982,13 @@ initParttime();
 <h3 style="font-size:0.9rem; color:var(--heading); margin:16px 0 8px; border-bottom:1px solid var(--border); padding-bottom:4px;">各種の壁一覧</h3>
 <ul style="font-size:0.82rem; color:var(--text-muted); line-height:2; padding-left:20px;">
 <li><a href="https://www.nta.go.jp/users/gensen/2025kiso/index.htm" target="_blank">国税庁 令和7年度税制改正による所得税の基礎控除の見直し等について</a></li>
-<li><a href="https://www.mof.go.jp/tax_policy/tax_reform/outline/fy2026/08taikou_gaiyou.pdf" target="_blank">財務省 令和8年度税制改正の大綱の概要（PDF）</a></li>
-<li><a href="https://www.ht-tax.or.jp/topics/nenshunokabe178man-hikiage/" target="_blank">辻・本郷 税理士法人 178万円への引上げ解説</a></li>
-<li><a href="https://www.tkc.jp/lp/income-wall/" target="_blank">TKCグループ 「年収の壁」見直しで、何が、どうなる？</a></li>
-<li><a href="https://www.dlri.co.jp/report/macro/556220.html" target="_blank">第一生命経済研究所 2026年度税制改正大綱のポイント</a></li>
-<li>令和7年分: 基礎控除58万円・給与所得控除最低65万円（非課税ライン123万円）</li>
-<li>令和8年分: 基礎控除95万円（本則62万+上乗せ33万）・給与所得控除最低74万円（本則69万+特例5万）（非課税ライン178万円）</li>
-<li>106万の壁: 賃金要件（月額8.8万円）は撤廃見込み（公布から3年以内。時期は最低賃金の状況を踏まえ判断 — 厚労省）</li>
-<li>130万の壁: 2026年4月から労働契約書ベースの判定に変更</li>
-<li>配偶者特別控除満額上限: 令和7年分150万円 → 令和8年分160万円</li>
+<li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1199.htm" target="_blank">国税庁 No.1199 基礎控除</a>・<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1410.htm" target="_blank">No.1410 給与所得控除</a></li>
+<li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1191.htm" target="_blank">国税庁 No.1191 配偶者控除</a>・<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1195.htm" target="_blank">No.1195 配偶者特別控除</a>・<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1177.htm" target="_blank">No.1177 特定親族特別控除</a></li>
+<li><a href="https://www.nenkin.go.jp/oshirase/taisetu/jigyosho/2026/202610/100104.html" target="_blank">日本年金機構 短時間労働者の賃金要件の撤廃（2026年10月）</a></li>
+<li><a href="https://www.nenkin.go.jp/oshirase/taisetu/jigyosho/2026/202605/0501.html" target="_blank">日本年金機構 労働契約内容による被扶養者の認定（2026年4月）</a></li>
+<li>令和7年分: 基礎控除95万円（合計所得132万円以下）＋給与所得控除最低65万円＝所得税は160万円まで非課税</li>
+<li>令和8年分: 基礎控除104万円（合計所得489万円以下）＋給与所得控除最低74万円＝所得税は178万円まで非課税</li>
+<li>配偶者特別控除の満額上限: 令和7年分160万円 → 令和8年分169万円</li>
 </ul>
 <h3 style="font-size:0.9rem; color:var(--heading); margin:16px 0 8px; border-bottom:1px solid var(--border); padding-bottom:4px;">ふるさと納税限度額</h3>
 <ul style="font-size:0.82rem; color:var(--text-muted); line-height:2; padding-left:20px;">
@@ -1996,6 +1996,7 @@ initParttime();
 <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1155.htm" target="_blank">国税庁 No.1155 ふるさと納税（寄附金控除）</a></li>
 <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm" target="_blank">国税庁 No.2260 所得税の税率</a></li>
 <li>計算式: 限度額 = 住民税所得割額 × 20% ÷ (90% - 所得税率 × 1.021) + 2,000円</li>
+<li><a href="https://www.city.osaka.lg.jp/zaisei/page/0000384109.html" target="_blank">大阪市 市民税・府民税の計算例</a>（特例控除の割合の決め方）</li>
 <li>住民税所得割額: 課税所得 × 10% - 調整控除2,500円（概算）</li>
 </ul>
 <h3 style="font-size:0.9rem; color:var(--heading); margin:16px 0 8px; border-bottom:1px solid var(--border); padding-bottom:4px;">マネーフロー シミュレーター</h3>
@@ -2096,16 +2097,16 @@ const WALLS_BY_YEAR = {
     label: '令和7年分（2025年）',
     tax: [
       {
-        amount: 100, name: '100万の壁',
-        detail: '住民税（所得割）が発生する。給与収入100万円を超えると住民税の所得割がかかる（大阪市の場合）。',
-        impact_over: '住民税の所得割が発生（税率10%）',
-        impact_safe: '住民税の所得割なし',
+        amount: 110, name: '110万の壁（旧100万）', strict: true,
+        detail: '住民税が発生する。給与収入110万円（非課税となる所得45万円＋給与所得控除65万円）を超えると住民税がかかる（大阪市・扶養親族なしの場合）。',
+        impact_over: '翌年度の住民税が発生（所得割10%と均等割）',
+        impact_safe: '住民税なし',
         color: '#42a5f5',
-        note: '非課税基準は自治体により異なる（93万〜100万）'
+        note: '非課税基準は自治体により異なる。令和6年分までは100万円'
       },
       {
-        amount: 123, name: '123万の壁（旧103万）',
-        detail: '所得税が発生する。基礎控除58万円＋給与所得控除65万円＝123万円が非課税ライン。',
+        amount: 160, name: '160万の壁（旧103万）', strict: true,
+        detail: '所得税が発生する。基礎控除95万円（合計所得132万円以下の場合）＋給与所得控除65万円＝160万円までは所得税がかからない。',
         impact_over: '所得税が発生（税率5%〜）',
         impact_safe: '所得税なし',
         color: '#5c6bc0',
@@ -2119,12 +2120,12 @@ const WALLS_BY_YEAR = {
         impact_over: '健康保険・厚生年金に加入 → 手取り減だが将来の年金は増加',
         impact_safe: '社保加入の収入要件に該当しない',
         color: '#ff7043',
-        note: '従業員51人以上の企業が対象（2024年10月〜）',
+        note: '従業員51人以上の企業が対象。月額8.8万円の要件は2026年10月1日に廃止された',
         condition: 'large'
       },
       {
         amount: 130, name: '130万の壁',
-        detail: '世帯主の社会保険の扶養（被扶養者）から外れる。年収130万円以上（60歳以上・障害者は180万円）で、自分で国保・国民年金に加入するか、勤務先の社保に加入する必要がある。',
+        detail: '世帯主の社会保険の扶養（被扶養者）から外れる。年収130万円以上（60歳以上・障害者は180万円、2025年10月からは19歳以上23歳未満〈配偶者を除く〉は150万円）で、自分で国保・国民年金に加入するか、勤務先の社保に加入する必要がある。',
         impact_over: '社保の扶養から外れる → 自分で保険料を負担（年間約20〜30万円）',
         impact_safe: '社保の扶養内（保険料負担なし）',
         color: '#ef5350',
@@ -2133,20 +2134,28 @@ const WALLS_BY_YEAR = {
     ],
     spouse: [
       {
-        amount: 150, name: '150万の壁',
-        detail: '配偶者特別控除が満額（38万円）を受けられる上限。150万円を超えると段階的に控除額が減少していく。',
+        amount: 123, name: '123万の壁（旧103万）', strict: true,
+        detail: '配偶者控除・扶養控除の対象になる上限（合計所得58万円）。配偶者は、超えても配偶者特別控除に切り替わり、160万円までは同じ38万円が引ける。',
+        impact_over: '配偶者控除 → 配偶者特別控除へ。扶養親族は扶養控除の対象外（19〜22歳は特定親族特別控除が188万円以下まで段階的に適用）',
+        impact_safe: '配偶者控除・扶養控除の対象',
+        color: '#7e57c2',
+        note: '勤務先の家族手当の基準に使われることがある'
+      },
+      {
+        amount: 160, name: '160万の壁（旧150万）', strict: true,
+        detail: '配偶者特別控除が満額（38万円）を受けられる上限。160万円を超えると段階的に控除額が減少していく。',
         impact_over: '配偶者特別控除が段階的に減少 → 世帯主の税負担が増加',
         impact_safe: '配偶者（特別）控除38万円を満額適用',
         color: '#ab47bc',
-        note: '世帯主の合計所得1,000万円以下が前提'
+        note: '世帯主の合計所得900万円以下で38万円（1,000万円超は対象外）。令和6年分までは150万円'
       },
       {
-        amount: 201, name: '201万の壁',
-        detail: '配偶者特別控除がゼロになるライン（正確には201.6万円）。これを超えると世帯主側の控除が完全になくなる。',
+        amount: 201.6, name: '201万の壁',
+        detail: '配偶者特別控除がゼロになるライン（給与収入201.6万円以上）。世帯主側の控除が完全になくなる。',
         impact_over: '配偶者特別控除なし（世帯主の控除ゼロ）',
         impact_safe: '配偶者特別控除あり（金額は収入により段階的）',
         color: '#8e24aa',
-        note: '正確には給与収入201.6万円未満まで控除あり'
+        note: '給与収入201.6万円未満まで控除あり'
       }
     ]
   },
@@ -2154,61 +2163,66 @@ const WALLS_BY_YEAR = {
     label: '令和8年分（2026年）',
     tax: [
       {
-        amount: 100, name: '100万の壁',
-        detail: '住民税（所得割）が発生する。給与収入100万円を超えると住民税の所得割がかかる（大阪市の場合）。',
-        impact_over: '住民税の所得割が発生（税率10%）',
-        impact_safe: '住民税の所得割なし',
+        amount: 119, name: '119万の壁（旧110万）', strict: true,
+        detail: '住民税が発生する。給与収入119万円（非課税となる所得45万円＋給与所得控除74万円）を超えると住民税がかかる（大阪市・扶養親族なしの場合）。',
+        impact_over: '翌年度の住民税が発生（所得割10%と均等割）',
+        impact_safe: '住民税なし',
         color: '#42a5f5',
-        note: '非課税基準は自治体により異なる（93万〜100万）。住民税の基礎控除引上げは今後の動向に注意'
+        note: '非課税基準は自治体により異なる。令和7年分は110万円'
       },
       {
-        amount: 178, name: '178万の壁（旧123万/103万）',
-        detail: '所得税が発生する。基礎控除95万円（本則62万＋上乗せ33万）＋給与所得控除74万円（本則69万＋特例5万）＝169万円に加え、所得税の非課税枠が実質178万円に。',
+        amount: 178, name: '178万の壁（旧160万）', strict: true,
+        detail: '所得税が発生する。基礎控除104万円（合計所得489万円以下の場合）＋給与所得控除74万円＝178万円までは所得税がかからない。',
         impact_over: '所得税が発生（税率5%〜）',
         impact_safe: '所得税なし',
         color: '#5c6bc0',
-        note: '令和8年度税制改正大綱に基づく。上乗せ分は合計所得655万円以下が対象'
+        note: '令和7年分は160万円'
       }
     ],
     insurance: [
       {
-        amount: 106, name: '106万の壁',
-        detail: '勤務先の社会保険に加入する要件の一つ（月額8.8万円以上）。賃金要件は撤廃見込み（公布から3年以内・時期未確定）。週20時間以上等の他の要件は存続。',
-        impact_over: '健康保険・厚生年金に加入 → 手取り減だが将来の年金は増加',
-        impact_safe: '社保加入の収入要件に該当しない',
-        color: '#ff7043',
-        note: '賃金要件は撤廃見込み（施行時期は最低賃金の状況を踏まえ判断 — 厚労省）。撤廃後は週20時間以上等の要件のみで判定',
-        condition: 'large'
-      },
-      {
         amount: 130, name: '130万の壁',
-        detail: '世帯主の社会保険の扶養（被扶養者）から外れる。2026年4月から「労働契約書ベース」での判定に変更。契約上の基本給等が130万円未満なら、残業代等で一時的に超えてもOKに。',
+        detail: '世帯主の社会保険の扶養（被扶養者）から外れる。年収130万円以上（60歳以上・障害者は180万円、19歳以上23歳未満〈配偶者を除く〉は150万円）が対象。2026年4月からは労働契約の内容から見込まれる年収で判定する。',
         impact_over: '社保の扶養から外れる → 自分で保険料を負担（年間約20〜30万円）',
         impact_safe: '社保の扶養内（保険料負担なし）',
         color: '#ef5350',
-        note: '2026年4月〜 労働契約書ベースで判定。残業代等の一時的超過は扶養維持可'
+        note: '従業員51人以上の勤務先で週20時間以上働く人（学生を除く）は、2026年10月1日から年収に関係なく勤務先の社会保険に加入（106万の壁は廃止）'
       }
     ],
     spouse: [
       {
-        amount: 160, name: '160万の壁（旧150万）',
-        detail: '配偶者特別控除が満額（38万円）を受けられる上限。令和8年分から150万円→160万円に引上げ。160万円を超えると段階的に控除額が減少。',
+        amount: 136, name: '136万の壁（旧123万）', strict: true,
+        detail: '配偶者控除・扶養控除の対象になる上限（合計所得62万円）。配偶者は、超えても配偶者特別控除に切り替わり、169万円までは同じ38万円が引ける。',
+        impact_over: '配偶者控除 → 配偶者特別控除へ。扶養親族は扶養控除の対象外（19〜22歳は特定親族特別控除が197万円以下まで段階的に適用）',
+        impact_safe: '配偶者控除・扶養控除の対象',
+        color: '#7e57c2',
+        note: '勤務先の家族手当の基準に使われることがある'
+      },
+      {
+        amount: 169, name: '169万の壁（旧160万）', strict: true,
+        detail: '配偶者特別控除が満額（38万円）を受けられる上限。169万円を超えると段階的に控除額が減少。',
         impact_over: '配偶者特別控除が段階的に減少 → 世帯主の税負担が増加',
         impact_safe: '配偶者（特別）控除38万円を満額適用',
         color: '#ab47bc',
-        note: '世帯主の合計所得1,000万円以下が前提。令和7年分までは150万円'
+        note: '世帯主の合計所得900万円以下で38万円（1,000万円超は対象外）。令和7年分は160万円'
       },
       {
-        amount: 201, name: '201万の壁',
-        detail: '配偶者特別控除がゼロになるライン（正確には201.6万円）。これを超えると世帯主側の控除が完全になくなる。',
+        amount: 207, name: '207万の壁（旧201万）', strict: true,
+        detail: '配偶者特別控除がゼロになるライン。207万円を超えると世帯主側の控除が完全になくなる。',
         impact_over: '配偶者特別控除なし（世帯主の控除ゼロ）',
         impact_safe: '配偶者特別控除あり（金額は収入により段階的）',
         color: '#8e24aa',
-        note: '正確には給与収入201.6万円未満まで控除あり'
+        note: '給与収入207万円以下まで控除あり'
       }
     ]
   }
 };
+
+// 税の壁は「超えたら」、社会保険の壁は「以上になったら」影響が出る
+function wallExceeded(wall, income) {
+  return wall.strict ? income > wall.amount : income >= wall.amount;
+}
+
 
 function getWalls() {
   var yearKey = document.getElementById('wall-year').value;
@@ -2219,9 +2233,9 @@ function updateWallNote() {
   var yearKey = document.getElementById('wall-year').value;
   var noteEl = document.getElementById('wall-note');
   if (yearKey === 'R8') {
-    noteEl.innerHTML = '※ 令和8年度税制改正大綱に基づく概算です。基礎控除95万円（本則62万+上乗せ33万）・給与所得控除最低74万円（本則69万+特例5万）で計算。<br>※ 上乗せ分は合計所得655万円以下が対象。高所得者は金額が異なります。<br>※ 社会保険の106万要件は2026年10月撤廃予定、130万判定は2026年4月から労働契約書ベースに変更。<br>※ 住民税の非課税基準は自治体により異なります（大阪市の場合で表示）。';
+    noteEl.innerHTML = '※ 令和8年分（2026年分）の税制で計算しています。基礎控除104万円（合計所得489万円以下の場合）・給与所得控除最低74万円。<br>※ 勤務先が51人以上で週20時間以上働く人（学生を除く）は、2026年10月1日から年収に関係なく勤務先の社会保険に加入します。<br>※ 社会保険の壁は健康保険組合・協会けんぽの運用により判定が異なる場合があります。<br>※ 住民税の非課税基準は自治体により異なります（大阪市の場合で表示）。';
   } else {
-    noteEl.innerHTML = '※ 令和7年分（2025年分）の税制に基づく概算です。基礎控除58万円・給与所得控除最低65万円で計算しています。<br>※ 社会保険の壁は健康保険組合・協会けんぽの運用により判定が異なる場合があります。<br>※ 住民税の非課税基準は自治体により異なります（大阪市の場合で表示）。';
+    noteEl.innerHTML = '※ 令和7年分（2025年分）の税制で計算しています。基礎控除95万円（合計所得132万円以下の場合）・給与所得控除最低65万円。<br>※ 社会保険の壁は健康保険組合・協会けんぽの運用により判定が異なる場合があります。<br>※ 住民税の非課税基準は自治体により異なります（大阪市の場合で表示）。';
   }
   // Re-calculate if result is visible
   if (document.getElementById('wall-result').style.display !== 'none') calcWalls();
@@ -2250,8 +2264,8 @@ function calcWalls() {
   var allWalls = [].concat(walls.tax, walls.insurance, walls.spouse)
     .filter(function(w) { return !w.condition || w.condition === employerSize; });
 
-  var exceededWalls = allWalls.filter(function(w) { return income >= w.amount; });
-  var nextWall = allWalls.filter(function(w) { return income < w.amount; }).sort(function(a, b) { return a.amount - b.amount; })[0];
+  var exceededWalls = allWalls.filter(function(w) { return wallExceeded(w, income); });
+  var nextWall = allWalls.filter(function(w) { return !wallExceeded(w, income); }).sort(function(a, b) { return a.amount - b.amount; })[0];
 
   var summaryText = '';
   if (exceededWalls.length === 0) {
@@ -2282,7 +2296,7 @@ function renderWallSection(containerId, walls, income, employerSize) {
     // Skip if condition doesn't match
     if (wall.condition && wall.condition !== employerSize) return;
 
-    const exceeded = income >= wall.amount;
+    const exceeded = wallExceeded(wall, income);
     const approaching = !exceeded && (wall.amount - income) <= 5; // 5万円以内
     const margin = wall.amount - income;
 
@@ -2348,9 +2362,6 @@ function showWallRef() {
   html += '※ 概算値です。社会保険の判定は勤務先・健保組合の運用により異なる場合があります。<br>';
   html += '※ 配偶者控除・配偶者特別控除は世帯主の合計所得が1,000万円以下であることが前提です。<br>';
   html += '※ 住民税の非課税基準は自治体により異なります。';
-  if (walls === WALLS_BY_YEAR.R8) {
-    html += '<br>※ 令和8年度税制改正大綱に基づく情報です。法案成立前の内容を含みます。';
-  }
   html += '</div>';
 
   body.innerHTML = html;
@@ -2398,12 +2409,10 @@ function printWallRef() {
   html += '<li>上記は概算値です。社会保険の判定は勤務先・健保組合の運用により異なる場合があります。</li>';
   html += '<li>配偶者控除・配偶者特別控除は世帯主の合計所得が1,000万円以下であることが前提です。</li>';
   html += '<li>住民税の非課税基準は自治体により異なります。</li>';
-  if (walls === WALLS_BY_YEAR.R8) {
-    html += '<li>令和8年度税制改正大綱に基づく情報です。法案成立前の内容を含みます。</li>';
-  }
   html += '</ul></div></div>';
 
   var printArea = document.getElementById('wall-print-area');
+  document.body.appendChild(printArea); // タブの中に置いたままだと、印刷時にタブごと隠れて白紙になる
   printArea.innerHTML = html;
   var style = document.createElement('style');
   style.id = 'wall-print-style';
@@ -2434,9 +2443,10 @@ function renderWallMap(walls, income, employerSize) {
   fill.style.width = incomePercent + '%';
 
   // Place wall markers
-  allWalls.forEach(function(w) {
+  // 近い壁の金額が重ならないよう、3段にずらして置く
+  allWalls.forEach(function(w, i) {
     var pct = ((w.amount - minAmount) / (maxAmount - minAmount)) * 100;
-    var exceeded = income >= w.amount;
+    var exceeded = wallExceeded(w, income);
     var approaching = !exceeded && (w.amount - income) <= 5;
     var dotColor = exceeded ? 'var(--danger)' : approaching ? 'var(--warning)' : 'var(--success)';
 
@@ -2446,8 +2456,7 @@ function renderWallMap(walls, income, employerSize) {
     marker.innerHTML =
       '<div class="marker-line" style="background:' + dotColor + ';"></div>' +
       '<div class="marker-dot" style="background:' + dotColor + ';"></div>' +
-      '<div class="marker-amount" style="color:var(--heading);">' + w.amount + '万</div>' +
-      '<div class="marker-label">' + w.name.replace(/（.*）/, '').replace(/の壁/, '') + '</div>';
+      '<div class="marker-amount" style="color:var(--heading); margin-top:' + (i % 3) * 14 + 'px;">' + w.amount + '万</div>';
     axis.appendChild(marker);
   });
 
@@ -2491,7 +2500,7 @@ function printWalls() {
 
   html += '<div style="margin:20px 0 24px; padding:16px; background:var(--surface-soft); border:1px solid var(--border); border-radius:8px;">';
   html += '<div style="font-size:0.82rem; font-weight:600; color:var(--heading); margin-bottom:10px;">壁マップ</div>';
-  html += '<div style="position:relative; height:50px; margin:0 10px;">';
+  html += '<div style="position:relative; height:68px; margin:0 10px;">';
   html += '<div style="position:absolute; top:24px; left:0; right:0; height:4px; background:var(--border); border-radius:2px;"></div>';
 
   if (!isNaN(income) && income > 0) {
@@ -2502,15 +2511,15 @@ function printWalls() {
     html += '<div style="width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:8px solid var(--action-bg); margin:0 auto;"></div></div>';
   }
 
-  allWalls.forEach(function(w) {
+  allWalls.forEach(function(w, i) {
     var pct = (w.amount / maxAmt) * 100;
-    var exceeded = !isNaN(income) && income > 0 && income >= w.amount;
+    var exceeded = !isNaN(income) && income > 0 && wallExceeded(w, income);
     var approaching = !exceeded && !isNaN(income) && income > 0 && (w.amount - income) <= 5;
     var dotCol = exceeded ? 'var(--danger)' : approaching ? 'var(--warning)' : 'var(--success)';
     html += '<div style="position:absolute; top:4px; left:' + pct + '%; transform:translateX(-50%); text-align:center;">';
     html += '<div style="width:2px; height:14px; background:' + dotCol + '; margin:0 auto 1px; border-radius:1px;"></div>';
     html += '<div style="width:10px; height:10px; border-radius:50%; background:' + dotCol + '; margin:0 auto; border:1.5px solid var(--surface); box-shadow:0 1px 2px rgba(0,0,0,0.2);"></div>';
-    html += '<div style="font-size:0.55rem; font-weight:700; color:var(--heading); white-space:nowrap; margin-top:1px;">' + w.amount + '万</div>';
+    html += '<div style="font-size:0.55rem; font-weight:700; color:var(--heading); white-space:nowrap; margin-top:' + (1 + (i % 3) * 12) + 'px;">' + w.amount + '万</div>';
     html += '</div>';
   });
   html += '</div></div>';
@@ -2524,7 +2533,7 @@ function printWalls() {
 
     section.items.forEach(function(w) {
       if (w.condition && w.condition !== employerSize) return;
-      var exceeded = !isNaN(income) && income > 0 && income >= w.amount;
+      var exceeded = !isNaN(income) && income > 0 && wallExceeded(w, income);
       var statusText = '';
       var statusBg = '';
       if (!isNaN(income) && income > 0) {
@@ -2552,12 +2561,10 @@ function printWalls() {
   html += '<li>上記は概算値です。社会保険の判定は勤務先・健保組合の運用により異なる場合があります。</li>';
   html += '<li>配偶者控除・配偶者特別控除は世帯主の合計所得が1,000万円以下であることが前提です。</li>';
   html += '<li>住民税の非課税基準は自治体により異なります。</li>';
-  if (walls === WALLS_BY_YEAR.R8) {
-    html += '<li>令和8年度税制改正大綱に基づく情報です。法案成立前の内容を含みます。</li>';
-  }
   html += '</ul></div></div>';
 
   var printArea = document.getElementById('wall-print-area');
+  document.body.appendChild(printArea); // タブの中に置いたままだと、印刷時にタブごと隠れて白紙になる
   printArea.innerHTML = html;
 
   var style = document.createElement('style');
@@ -2601,6 +2608,38 @@ function importFromYakuin() {
 }
 
 // ===== ふるさと納税限度額シミュレーション =====
+// 所得税の基礎控除（合計所得と年分で変わる・国税庁 No.1199）
+function incomeTaxKisoKojo(shotoku, year) {
+  if (year === 'R6') return shotoku <= 24000000 ? 480000 : shotoku <= 24500000 ? 320000 : shotoku <= 25000000 ? 160000 : 0;
+  // 基礎控除（合計所得に応じた逓減）
+  if (year === 'R8') {
+    // 所得税法86条の62万に、令和8・9年分は655万以下だけ加算（租税特別措置法41条の16の2）
+    if      (shotoku <= 4890000)  return 1040000;
+    else if (shotoku <= 6550000)  return 670000;
+    else if (shotoku <= 23500000) return 620000;
+    else if (shotoku <= 24000000) return 480000;
+    else if (shotoku <= 24500000) return 320000;
+    else if (shotoku <= 25000000) return 160000;
+    else                          return 0;
+  } else {
+    // 令和7年分（国税庁 No.1199）
+    if      (shotoku <= 1320000)  return 950000;
+    else if (shotoku <= 3360000)  return 880000;
+    else if (shotoku <= 4890000)  return 680000;
+    else if (shotoku <= 6550000)  return 630000;
+    else if (shotoku <= 23500000) return 580000;
+    else if (shotoku <= 24000000) return 480000;
+    else if (shotoku <= 24500000) return 320000;
+    else if (shotoku <= 25000000) return 160000;
+    else                          return 0;
+  }
+}
+
+// 住民税の基礎控除
+function residentKisoKojo(shotoku) {
+  return shotoku <= 24000000 ? 430000 : shotoku <= 24500000 ? 290000 : shotoku <= 25000000 ? 150000 : 0;
+}
+
 function calcFurusato() {
   var income = parseNum(document.getElementById('furusato-income').value);
   var deduction = parseNum(document.getElementById('furusato-deduction').value);
@@ -2611,11 +2650,6 @@ function calcFurusato() {
 
   // 課税所得（1,000円未満切捨て）
   var taxableIncome = Math.max(Math.floor((income - deduction) / 1000) * 1000, 0);
-  if (taxableIncome <= 0) {
-    alert('課税所得が0円以下のため、ふるさと納税の控除メリットがありません');
-    return;
-  }
-
   // 所得税率テーブル（令和6年〜令和8年共通・税率自体は変更なし）
   var taxBrackets = [
     { limit: 1950000, rate: 0.05 },
@@ -2626,9 +2660,10 @@ function calcFurusato() {
     { limit: 40000000, rate: 0.40 },
     { limit: Infinity, rate: 0.45 }
   ];
-  var incomeTaxRate = 0.05;
+  // 特例控除の割合の段階は、住民税の課税所得から控除の差を引いた額で決まり、所得税の課税所得と同じ額になる
+  var incomeTaxRate = income >= deduction ? 0.05 : 0;
   for (var i = 0; i < taxBrackets.length; i++) {
-    if (taxableIncome <= taxBrackets[i].limit) {
+    if (income >= deduction && taxableIncome <= taxBrackets[i].limit) {
       incomeTaxRate = taxBrackets[i].rate;
       break;
     }
@@ -2643,10 +2678,16 @@ function calcFurusato() {
   } else {
     // 所得税と住民税の基礎控除差を補正して住民税課税所得を推計
     // 住民税課税所得 ≈ 所得税課税所得 + (所得税基礎控除 − 住民税基礎控除43万)
-    var kisoKojoDiff = (yearKey === 'R8') ? 610000 : 50000; // R8: 104万-43万、R7: 48万-43万
-    var juuminTaxableIncome = Math.max(Math.floor((taxableIncome + kisoKojoDiff) / 1000) * 1000, 0);
-    juuminTaxBase = Math.max(juuminTaxableIncome * 0.10 - 2500, 0);
+    var kisoKojoDiff = incomeTaxKisoKojo(income, yearKey) - residentKisoKojo(income);
+    var juuminTaxableIncome = Math.max(Math.floor((income - deduction + kisoKojoDiff) / 1000) * 1000, 0);
+    // 調整控除は最低額（5万円×5%。課税所得が5万円未満ならその5%、合計所得2,500万円超は対象外）で概算
+    var choseiKojo = income > 25000000 ? 0 : Math.min(juuminTaxableIncome, 50000) * 5 / 100;
+    juuminTaxBase = Math.max(juuminTaxableIncome / 10 - choseiKojo, 0);
     juuminMode = 'approx'; // 概算（基礎控除差補正済み）
+  }
+  if (juuminTaxBase <= 0) {
+    alert('住民税の所得割がないため、ふるさと納税の控除メリットがありません');
+    return;
   }
 
   // ふるさと納税上限額の算出
@@ -2655,9 +2696,9 @@ function calcFurusato() {
   // 上限時: (限度額 - 2000) × (0.90 - 所得税率 × 1.021) = 住民税所得割額 × 0.20
   var specialRate = 0.90 - incomeTaxRate * 1.021;
   var limit = 0;
-  if (specialRate > 0) {
-    limit = Math.floor(juuminTaxBase * 0.20 / specialRate) + 2000;
-  }
+  // 割合は 84.895% のような10万分率の整数で計算する
+  var specialRate100k = 90000 - Math.round(incomeTaxRate * 100) * 1021;
+  limit = Math.floor(juuminTaxBase * 20000 / specialRate100k) + 2000;
 
   // 所得税からの控除（参考）
   var incomeTaxDeduction = Math.floor((limit - 2000) * incomeTaxRate * 1.021);
@@ -2673,12 +2714,12 @@ function calcFurusato() {
   html += '<div class="result-row"><span class="label">総所得金額等</span><span class="value">' + fmt(income) + ' 円</span></div>';
   html += '<div class="result-row"><span class="label">所得控除合計額</span><span class="value">' + fmt(deduction) + ' 円</span></div>';
   html += '<div class="result-row"><span class="label">課税所得金額</span><span class="value">' + fmt(taxableIncome) + ' 円</span></div>';
-  html += '<div class="result-row"><span class="label">適用所得税率</span><span class="value">' + (incomeTaxRate * 100) + '%</span></div>';
+  html += '<div class="result-row"><span class="label">適用所得税率</span><span class="value">' + Math.round(incomeTaxRate * 100) + '%</span></div>';
   html += '<div class="result-row"><span class="label">住民税所得割額' + (juuminMode === 'exact' ? '' : '（概算）') + '</span><span class="value">' + fmt(juuminTaxBase) + ' 円' + (juuminMode === 'exact' ? ' <span style="font-size:0.75rem; color:var(--success);">実額</span>' : ' <span style="font-size:0.75rem; color:var(--warning);">概算</span>') + '</span></div>';
   html += '<div class="result-row highlight"><span class="label">ふるさと納税 控除上限額（目安）</span><span class="value">' + fmt(limit) + ' 円</span></div>';
-  // R8+概算モード時の注記
-  if (yearKey === 'R8' && juuminMode === 'approx') {
-    html += '<div style="margin-top:8px; padding:8px 10px; background:var(--surface-blue); border:1px solid var(--border); border-radius:4px; font-size:0.78rem; color:var(--heading);">補足: R8は所得税の基礎控除（104万）と住民税（43万）の差61万を自動補正して住民税所得割を推計しています。生命保険料控除等の住民税固有の控除差は未反映のため、「住民税所得割額」を直接入力するとさらに精度が上がります。</div>';
+  // 令和7年分からの概算の注記
+  if (yearKey !== 'R6' && juuminMode === 'approx') {
+    html += '<div style="margin-top:8px; padding:8px 10px; background:var(--surface-blue); border:1px solid var(--border); border-radius:4px; font-size:0.78rem; color:var(--heading);">補足: 所得税と住民税の基礎控除の差（この所得では' + fmt((incomeTaxKisoKojo(income, yearKey) - residentKisoKojo(income)) / 10000) + '万円）を自動補正して住民税所得割を推計しています。生命保険料控除等の住民税固有の控除差は未反映のため、「住民税所得割額」を直接入力するとさらに精度が上がります。</div>';
   }
   html += '<div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); font-size:0.82rem; color:var(--text-muted);">';
   html += '<div style="font-weight:600; margin-bottom:6px; color:var(--heading);">控除内訳（参考）</div>';
@@ -2734,7 +2775,7 @@ function printFurusato() {
   html += '<table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:0.9rem;">';
   html += '<tr style="background:var(--surface-blue);"><th colspan="2" style="text-align:left; padding:10px 12px; color:var(--heading); border:1px solid var(--border);">計算結果</th></tr>';
   html += '<tr><td style="padding:8px 12px; border:1px solid var(--border); width:50%;">課税所得金額</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + fmt(d.taxableIncome) + ' 円</td></tr>';
-  html += '<tr><td style="padding:8px 12px; border:1px solid var(--border);">適用所得税率</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + (d.incomeTaxRate * 100) + '%</td></tr>';
+  html += '<tr><td style="padding:8px 12px; border:1px solid var(--border);">適用所得税率</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + Math.round(d.incomeTaxRate * 100) + '%</td></tr>';
   html += '<tr><td style="padding:8px 12px; border:1px solid var(--border);">住民税所得割額' + (d.juuminMode === 'exact' ? '' : '（概算）') + '</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + fmt(d.juuminTaxBase) + ' 円</td></tr>';
   html += '<tr style="background:var(--warning-bg);"><td style="padding:12px; border:1px solid var(--border); font-weight:600;">控除上限額（目安）</td><td style="padding:12px; border:1px solid var(--border); text-align:right; font-size:1.2rem; font-weight:700; color:var(--danger);">' + fmt(d.limit) + ' 円</td></tr>';
   html += '</table>';
@@ -2758,6 +2799,7 @@ function printFurusato() {
   html += '</div>';
 
   var printArea = document.getElementById('furusato-print-area');
+  document.body.appendChild(printArea); // タブの中に置いたままだと、印刷時にタブごと隠れて白紙になる
   printArea.innerHTML = html;
 
   // 印刷用スタイルを一時的に適用
