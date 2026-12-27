@@ -943,7 +943,11 @@ function updateStateFromInput(input) {
 function hasMultipleAmounts(text) {
   if (/[\t\r\n]/.test(text.trim())) return true;
   const parts = text.split(/\s+/).filter(function(part) { return /\d/.test(part); });
-  return parts.length > 1 && (/\d[，,]\d/.test(text) || parts.slice(1).some(function(part) { return !/^\d{3}\D*$/.test(part); }));
+  if (parts.length < 2) return false;
+  return /\d[，,]\d/.test(text) || !parts.every(function(part, i) {
+    if (i === 0) return /^\D*\d{1,3}[，、,]?$/.test(part);
+    return i === parts.length - 1 ? /^\d{3}\D*$/.test(part) : /^\d{3}[，、,]?$/.test(part);
+  });
 }
 
 function normalizeMoneyText(value) {

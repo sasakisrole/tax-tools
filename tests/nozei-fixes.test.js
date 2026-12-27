@@ -246,7 +246,7 @@ test("REQ-7 予定納税・中間の国税は100円未満を切り捨て、要�
 
 test("納税カレンダーは表計算から貼った複数の金額を拒否し、桁区切りは読む", () => {
   const page = loadPage();
-  for (const value of ["12\t345", "１，２００円\t３，４００円", "800,000 100,000", "800000 100000", "800,000 500"]) {
+  for (const value of ["12\t345", "１，２００円\t３，４００円", "800,000 100,000", "800000 100000", "800,000 500", "800円 500円", "800000 500", "1234 567"]) {
     page.input.value = value;
     page.input.dispatch("input");
     page.input.dispatch("change");

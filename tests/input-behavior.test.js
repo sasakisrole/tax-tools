@@ -341,7 +341,7 @@ test("現状固定（望ましい挙動ではない）: 納税カレンダーの
 test("別表4は表計算から貼った複数の金額を拒否し、桁区切りは読む", () => {
   const { api, document, storage } = loadBeppyou();
   const input = document.getElementById("current-profit");
-  for (const value of ["12\t345", "１，２００円\t３，４００円", "800,000 100,000", "800000 100000", "800,000 500"]) {
+  for (const value of ["12\t345", "１，２００円\t３，４００円", "800,000 100,000", "800000 100000", "800,000 500", "800円 500円", "800000 500", "1234 567"]) {
     input.value = value;
     assert.equal(api.formatInput(input), false);
     assert.equal(input.value, value);
