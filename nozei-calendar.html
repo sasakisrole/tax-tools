@@ -255,6 +255,10 @@ main {
   grid-template-columns: 1fr 1fr;
 }
 
+#tab-combined .input-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
 .input-grid.single {
   grid-template-columns: 1fr;
 }
@@ -492,8 +496,17 @@ th {
     padding: 12px;
   }
 
-  .toolbar,
-  .input-grid {
+  .toolbar {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .toolbar .field,
+  .toolbar .validation {
+    grid-column: 1 / -1;
+  }
+
+  .input-grid,
+  #tab-combined .input-grid {
     grid-template-columns: 1fr;
   }
 
