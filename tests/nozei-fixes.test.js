@@ -347,3 +347,9 @@ test("納税カレンダーは単位付きの2つの金額をつなげて読ま�
     assertInvalid(page, value, /金額/);
   }
 });
+
+test("選んでいないタブを grid-2 の表示指定で出さない", () => {
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(css, /\.tab-panel \{\s*display: none;/);
+  assert.doesNotMatch(css.match(/\n\.grid-2 \{([^}]*)\}/)[1], /display:/);
+});
