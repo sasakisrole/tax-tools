@@ -31,3 +31,4 @@
 !/TEST_CASES.md
 !/tests/
 !/tests/*.test.js
+!/tests/page-scripts.cjs

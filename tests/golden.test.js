@@ -5,14 +5,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const pageScripts = require("./page-scripts.cjs");
 
 const root = path.resolve(__dirname, "..");
 const TESTS_START = "var tests = [";
 
-// src 属性のないインラインの <script> を、ページに書かれた順に取り出す。
 function inlineScripts(fileName) {
   const html = fs.readFileSync(path.join(root, fileName), "utf8");
-  const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
+  const scripts = pageScripts(html);
   assert.ok(scripts.length, `${fileName} must contain an inline script`);
   return scripts;
 }

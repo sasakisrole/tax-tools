@@ -626,6 +626,7 @@ header { position: relative; }
 <details class="changelog">
 <summary>更新履歴</summary>
 <ul>
+<li>v3.12.3 (2026-12-27) 全角数字・桁区切りを含む金額の読み取り、条件変更後の表示と印刷、税率速算表の強調行、電卓の条件変更後の表示、別表4のコピー済み表示、納税予測カレンダーの全クリア後に宛名が残る不具合を修正</li>
 <li>v3.12.2 (2026-12-27) 減価償却の取得価額と中古資産の耐用年数、国民健康保険料の所得入力、必要売上高の法人・個人切替時の表示と印刷を修正</li>
 <li>v3.12.1 (2026-12-27) 納税予測カレンダーと別表4で複数の金額の貼り付けを検出。カレンダーの負数判定と月合計、電卓で数字を消した後の税額計算、別表4の保存後の空欄を修正</li>
 <li>v3.12.0 (2026-12-23) 各ツールの率・表・端数を公表資料と照合して訂正：令和6・7年分の源泉徴収税額表／災害時の修繕費の按分（30%が修繕費・70%が資本的支出）／減価償却の定額法の償却率と保証率（39〜50年）／役員報酬の令和7年度の保険料率・控除・住民税／国保の令和8年度料率と子ども・子育て支援金分・令和6年度の料率／税務カレンダーの抜け／復興特別所得税の期間の説明</li>
@@ -695,12 +696,12 @@ header { position: relative; }
 <div class="form-group">
 <label>入金額（税引後の手取額）</label>
 <div class="input-prefix">
-<input id="deposit-amount" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcInterest();}" placeholder="例: 797" type="text"/>
+<input id="deposit-amount" oninput="clearResult('interest-result')" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcInterest();}" placeholder="例: 797" type="text"/>
 </div>
 </div>
 <div class="form-group">
 <label>端数処理</label>
-<select id="rounding-method">
+<select id="rounding-method" onchange="clearResult('interest-result')">
 <option value="truncate">切捨て（一般的）</option>
 <option value="round">四捨五入</option>
 </select>
@@ -713,7 +714,7 @@ header { position: relative; }
       ※ 復興特別所得税は2047年（令和29年）まで。2027年（令和9年）からは復興特別所得税1.1%と防衛特別所得税1%になり、合計の2.1%と源泉徴収の税率は変わりません<br/>
       ※ 個人事業主の場合は事業主借で処理するため逆算不要です
     </p>
-<div class="page-changelog">更新: v1.1.0 (2026-03-26) Enterキーで計算実行対応 | v1.0.0 (2026-03-07) 初版作成</div>
+<div class="page-changelog">更新: v1.1.1 (2026-12-27) 金額の読み取りと端数処理の変更後の表示を修正 | v1.1.0 (2026-03-26) Enterキーで計算実行対応 | v1.0.0 (2026-03-07) 初版作成</div>
 </div>
 </div>
 <!-- ===== 必要売上計算ツール ===== -->
@@ -737,19 +738,19 @@ header { position: relative; }
 <div class="form-group">
 <label id="sales-profit-label">手元に残したい金額（税引後利益目標）</label>
 <div class="input-prefix">
-<input id="target-profit" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcSales();}" placeholder="例: 5000000" type="text"/>
+<input id="target-profit" oninput="clearPrintableResult('sales')" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcSales();}" placeholder="例: 5000000" type="text"/>
 </div>
 </div>
 <div class="form-group">
 <label>粗利率（売上総利益率）</label>
 <div class="input-suffix" data-suffix="%">
-<input id="gross-margin" inputmode="decimal" onkeydown="if(event.key==='Enter'){event.preventDefault();calcSales();}" placeholder="例: 40" type="text"/>
+<input id="gross-margin" oninput="clearPrintableResult('sales')" inputmode="decimal" onkeydown="if(event.key==='Enter'){event.preventDefault();calcSales();}" placeholder="例: 40" type="text"/>
 </div>
 </div>
 <div class="form-group">
 <label>固定費（人件費・家賃等の年間合計）</label>
 <div class="input-prefix">
-<input id="fixed-cost" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcSales();}" placeholder="例: 10000000" type="text"/>
+<input id="fixed-cost" oninput="clearPrintableResult('sales')" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcSales();}" placeholder="例: 10000000" type="text"/>
 </div>
 </div>
 <div class="checkbox-row">
@@ -767,7 +768,7 @@ header { position: relative; }
       ※ 個人：税率を考慮しない単純計算です（必要売上＝（目標利益＋固定費）÷粗利率）<br/>
       ※ 安全余裕率：実際の売上が損益分岐点からどれだけ余裕があるかの指標。高いほど赤字になりにくい（目安：20%以上で安全）
     </p>
-<div class="page-changelog">更新: v2.2.1 (2026-12-27) 法人・個人の切替時に前の結果と印刷を無効化し、印刷の目標利益の表記を修正 | v2.2.0 (2026-03-30) 印刷機能追加 | v2.1.0 (2026-03-26) UI簡素化 | v2.0.0 個人モード | v1.0.0 (2026-03-07) 初版</div>
+<div class="page-changelog">更新: v2.2.2 (2026-12-27) 固定費の誤入力を検出し、入力変更後の結果と印刷を無効化 | v2.2.1 (2026-12-27) 法人・個人の切替時に前の結果と印刷を無効化し、印刷の目標利益の表記を修正 | v2.2.0 (2026-03-30) 印刷機能追加 | v2.1.0 (2026-03-26) UI簡素化 | v2.0.0 個人モード | v1.0.0 (2026-03-07) 初版</div>
 </div>
 </div>
 <!-- ===== 印刷用必要売上資料（通常時は非表示） ===== -->
@@ -821,7 +822,7 @@ header { position: relative; }
 <div class="form-group">
 <label>耐用年数</label>
 <div style="display:flex; align-items:center; gap:8px;">
-<input id="dep-calc-life" inputmode="numeric" oninput="if (!depSelectedCategory) depOriginalLife = 0;" onkeydown="if(event.key==='Enter'){event.preventDefault();calcDepSchedule();}" placeholder="年数" style="width:80px;" type="text"/>
+<input id="dep-calc-life" inputmode="numeric" oninput="hideDepSchedule(); document.getElementById('dep-used-result').innerHTML = ''; if (!depSelectedCategory) depOriginalLife = 0;" onkeydown="if(event.key==='Enter'){event.preventDefault();calcDepSchedule();}" placeholder="年数" style="width:80px;" type="text"/>
 <span>年</span>
 </div>
 </div>
@@ -845,13 +846,13 @@ header { position: relative; }
 <div class="form-group">
 <label>取得価額（円）</label>
 <div class="input-prefix">
-<input id="dep-calc-cost" inputmode="numeric" oninput="formatDepCost(this, event)" onblur="formatDepCost(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();calcDepSchedule();}" placeholder="例: 1,000,000" type="text"/>
+<input id="dep-calc-cost" inputmode="numeric" oninput="hideDepSchedule(); formatDepCost(this, event)" onblur="formatDepCost(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();calcDepSchedule();}" placeholder="例: 1,000,000" type="text"/>
 </div>
 <div id="dep-cost-notes" style="font-size:0.78rem; color:var(--success); margin-top:4px;"></div>
 </div>
 <div class="form-group">
 <label>初年度の償却月数</label>
-<select id="dep-calc-months" style="width:100px;">
+<select id="dep-calc-months" onchange="hideDepSchedule()" style="width:100px;">
 <option selected="" value="12">12ヶ月</option>
 <option value="11">11ヶ月</option>
 <option value="10">10ヶ月</option>
@@ -885,7 +886,7 @@ header { position: relative; }
       ※ 中古資産の耐用年数は簡便法: (法定耐用年数-経過年数)+経過年数×20%（1年未満切捨て・2年未満は2年）<br/>
       ※ 平成24年4月1日以後に取得した資産の償却率です。鉱業権・リース資産などは対象外です
     </p>
-<div class="page-changelog">更新: v2.2.1 (2026-12-27) 取得価額の円未満を切り捨て、中古資産の耐用年数が繰り返し短くなる不具合を修正 | v2.2.0 (2026-12-23) 定額法の償却率（9年0.112・30年0.034など48の年数）、39〜50年の保証率、無形資産・生物の償却方法、少額資産の「未満」と40万円の特例、中古の端数、同じ名前で年数が違う資産の表示を訂正 | v2.1.0 (2026-03-27) 絵文字→SVGアイコンに統一 | v2.0.0 (2026-03-27) DB全量拡充(562件)・中古簡便法・検索改善 | v1.5.0 (2026-03-26) Enterキーで計算実行対応 | v1.4.0 デフォルト複数年表示・工具データ追加 | v1.2.0 償却計算機能を統合 | v1.0.0 (2026-03-07) 初版作成</div>
+<div class="page-changelog">更新: v2.2.2 (2026-12-27) 取得価額の空白区切りに対応し、条件変更後の償却表を非表示に変更 | v2.2.1 (2026-12-27) 取得価額の円未満を切り捨て、中古資産の耐用年数が繰り返し短くなる不具合を修正 | v2.2.0 (2026-12-23) 定額法の償却率（9年0.112・30年0.034など48の年数）、39〜50年の保証率、無形資産・生物の償却方法、少額資産の「未満」と40万円の特例、中古の端数、同じ名前で年数が違う資産の表示を訂正 | v2.1.0 (2026-03-27) 絵文字→SVGアイコンに統一 | v2.0.0 (2026-03-27) DB全量拡充(562件)・中古簡便法・検索改善 | v1.5.0 (2026-03-26) Enterキーで計算実行対応 | v1.4.0 デフォルト複数年表示・工具データ追加 | v1.2.0 償却計算機能を統合 | v1.0.0 (2026-03-07) 初版作成</div>
 </div>
 </div>
 <!-- ===== 税率一覧 ===== -->
@@ -920,7 +921,7 @@ header { position: relative; }
 </div>
 </div>
 <div id="tax-rates-result"></div>
-<div class="page-changelog">更新: v1.0.0 (2026-03-07) 初版作成</div>
+<div class="page-changelog">更新: v1.0.1 (2026-12-27) 金額の読み取りと課税標準の切捨て後の強調行を修正 | v1.0.0 (2026-03-07) 初版作成</div>
 </div>
 </div>
 <!-- ===== 税務カレンダー ===== -->
@@ -1012,7 +1013,7 @@ header { position: relative; }
 <p class="note">
       ※ 国税庁公表の源泉徴収税額表（月額表）に基づく簡易版です。年度は給与の支払日の年で選んでください（12月分を翌年1月に払うときは翌年の表）。実際の適用は税額表原本をご確認ください。
     </p>
-<div class="page-changelog">更新: v1.6.0 (2026-12-23) 令和6年・令和7年分の表を国税庁の税額表に合わせて全面的に差し替え（以前の表は多くの行で税額が違っていた） | v1.5.0 (2026-12-23) 令和9年分の表を追加（2027年は自動で選択）・令和8年分の月213万円以上などの税額を訂正 | v1.4.0 (2026-04-02) 所得税の課税所得1,000円未満切捨てを自動適用 | v1.3.0 (2026-03-26) 高額給与の税率計算対応 | v1.2.0 (2026-03-26) 令和8年データ追加・年度切替対応 | v1.1.0 (2026-03-26) 新規作成</div>
+<div class="page-changelog">更新: v1.6.1 (2026-12-27) 全角・空白区切りの給与額に対応し、誤入力を検出 | v1.6.0 (2026-12-23) 令和6年・令和7年分の表を国税庁の税額表に合わせて全面的に差し替え（以前の表は多くの行で税額が違っていた） | v1.5.0 (2026-12-23) 令和9年分の表を追加（2027年は自動で選択）・令和8年分の月213万円以上などの税額を訂正 | v1.4.0 (2026-04-02) 所得税の課税所得1,000円未満切捨てを自動適用 | v1.3.0 (2026-03-26) 高額給与の税率計算対応 | v1.2.0 (2026-03-26) 令和8年データ追加・年度切替対応 | v1.1.0 (2026-03-26) 新規作成</div>
 </div>
 </div>
 <!-- ===== 報酬源泉計算 ===== -->
@@ -1043,7 +1044,7 @@ header { position: relative; }
 <div class="form-group">
 <label id="hoshu-input-label">報酬額（税込・消費税等区分なし）</label>
 <div class="input-prefix">
-<input id="hoshu-amount" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcHoshu();}" placeholder="例: 1500000" type="text"/>
+<input id="hoshu-amount" oninput="clearResult('hoshu-result')" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcHoshu();}" placeholder="例: 1500000" type="text"/>
 </div>
 </div>
 <button class="btn" id="btn-hoshu" onclick="calcHoshu()">計算する</button>
@@ -1051,7 +1052,7 @@ header { position: relative; }
 <p class="note">
       ※ 所得税法第204条に基づく報酬・料金等（弁護士・税理士・デザイナー等）の源泉徴収税額。復興特別所得税（2.1%）を含みます。
     </p>
-<div class="page-changelog">更新: v1.2.0 (2026-03-26) Enterキーで計算実行対応 | v1.1.0 (2026-03-26) 新規作成</div>
+<div class="page-changelog">更新: v1.2.1 (2026-12-27) 金額の読み取りと入力変更後の表示を修正 | v1.2.0 (2026-03-26) Enterキーで計算実行対応 | v1.1.0 (2026-03-26) 新規作成</div>
 </div>
 </div>
 <!-- ===== 修繕費判定フローチャート ===== -->
@@ -1304,7 +1305,7 @@ header { position: relative; }
 <div class="flow-calc-box">
 <label>支出額（円）</label>
 <div class="input-prefix">
-<input id="flow-expense-d" inputmode="numeric" placeholder="例: 3000000" type="text"/>
+<input id="flow-expense-d" oninput="clearAnbun('flow-anbun-result-d')" inputmode="numeric" placeholder="例: 3000000" type="text"/>
 </div>
 <button class="btn" onclick="calcAnbunDisaster()" style="margin-top:8px;">按分を計算</button>
 <div id="flow-anbun-result-d" style="display:none; margin-top:12px;"></div>
@@ -1325,11 +1326,11 @@ header { position: relative; }
 <div class="flow-calc-box">
 <label>支出額（円）</label>
 <div class="input-prefix">
-<input id="flow-expense" inputmode="numeric" placeholder="例: 1500000" type="text"/>
+<input id="flow-expense" oninput="clearAnbun('flow-anbun-result')" inputmode="numeric" placeholder="例: 1500000" type="text"/>
 </div>
 <label>前年末の取得価額（円）</label>
 <div class="input-prefix">
-<input id="flow-book-value" inputmode="numeric" placeholder="例: 5000000" type="text"/>
+<input id="flow-book-value" oninput="clearAnbun('flow-anbun-result')" inputmode="numeric" placeholder="例: 5000000" type="text"/>
 </div>
 <button class="btn" onclick="calcAnbun()" style="margin-top:8px;">按分を計算</button>
 <div id="flow-anbun-result" style="display:none; margin-top:12px;"></div>
@@ -1362,11 +1363,25 @@ header { position: relative; }
       ※ 前年末取得価額＝固定資産の最初の取得価額＋既往の資本的支出額<br/>
       ※ 最終判断は個別の事実関係に基づきます。判断に迷う場合は税理士にご相談ください
     </p>
-<div class="page-changelog">更新: v2.2.0 (2026-12-23) 災害の割合区分を訂正（修繕費は支出額の30%。70%と逆だった） | v2.1.0 (2026-03-30) 印刷機能追加 | v2.0.0 (2026-03-26) No.1379フロー準拠 | v1.0.0 (2026-03-26) 初版</div>
+<div class="page-changelog">更新: v2.2.1 (2026-12-27) 金額の変更後に按分額を再確認し、リセット後の印刷を無効化 | v2.2.0 (2026-12-23) 災害の割合区分を訂正（修繕費は支出額の30%。70%と逆だった） | v2.1.0 (2026-03-30) 印刷機能追加 | v2.0.0 (2026-03-26) No.1379フロー準拠 | v1.0.0 (2026-03-26) 初版</div>
 </div>
 </div>
 <!-- ===== 印刷用修繕費判定資料（通常時は非表示） ===== -->
 <div id="flow-print-area" style="display:none;"></div>
+<script>
+// 金額全体を検査してから区切りを外す。タブや異なる区切りで並ぶ複数の金額は結合しない。
+function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
+  const text = String(value ?? '').trim()
+    .replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!text && optional) return 0;
+  const match = text.match(/^[￥¥]?\p{Zs}*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+|\d{1,3}(?:[\p{Zs}]+\d{3})+))(\.\d+)?\p{Zs}*円?$/u);
+  if (!match || (fraction === 'reject' && match[2])) return NaN;
+  // 円未満を切り捨てる場合は、数値への変換で繰り上がらないよう整数部分だけを使う。
+  const integer = match[1].replace(/[,、\p{Zs}]/gu, '');
+  if (!Number.isSafeInteger(Number(integer))) return NaN;
+  return Number(fraction === 'keep' && match[2] ? integer + match[2] : integer);
+}
+</script>
 <script>
 // ===== タブ切替 =====
 function switchTab(name) {
@@ -1422,17 +1437,17 @@ function fmt(n) {
   return Math.floor(n).toLocaleString('ja-JP');
 }
 
-function parseNum(str) {
-  return parseFloat(str.replace(/[,，、]/g, '')) || 0;
+function clearResult(id) {
+  const result = document.getElementById(id);
+  result.style.display = 'none';
+  result.innerHTML = '';
 }
 
-// 円未満は数値に変換する前に切り捨て、読めない金額は0円と区別する。
-function parseYen(value) {
-  const text = String(value).trim().replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
-  const match = text.match(/^[￥¥]?\s*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+))(?:\.\d*)?\s*円?$/);
-  if (!match) return NaN;
-  const yen = Number(match[1].replace(/[,、]/g, ''));
-  return Number.isSafeInteger(yen) ? yen : NaN;
+function clearPrintableResult(tool) {
+  window['_' + tool + 'Data'] = null;
+  clearResult(tool + '-result');
+  document.getElementById(tool + '-print-btn').style.display = 'none';
+  clearResult(tool + '-print-area');
 }
 
 // ===== 受取利息・配当金逆算 =====
@@ -1456,12 +1471,13 @@ function updateInterestUI() {
       + '※ 非上場株式の配当・出資金の分配金等が対象です<br>'
       + '※ 復興特別所得税は2047年（令和29年）まで。2027年（令和9年）からは復興特別所得税1.1%と防衛特別所得税1%になり、合計の2.1%と源泉徴収の税率は変わりません';
   }
-  document.getElementById('interest-result').style.display = 'none';
+  clearResult('interest-result');
 }
 
 function calcInterest() {
-  const deposit = parseNum(document.getElementById('deposit-amount').value);
-  if (deposit <= 0) { alert('入金額を入力してください'); return; }
+  clearResult('interest-result');
+  const deposit = parseAmount(document.getElementById('deposit-amount').value);
+  if (!(deposit > 0)) { alert('入金額を入力してください'); return; }
 
   const method = document.getElementById('rounding-method').value;
   const type = document.getElementById('interest-type').value;
@@ -1478,7 +1494,8 @@ function calcInterest() {
 
   // 正確な値を探索（端数処理の影響で±数円ずれることがある）
   let found = false;
-  for (let g = grossAmount - 5; g <= grossAmount + 5; g++) {
+  for (let offset = -5; offset <= 5; offset++) {
+    const g = grossAmount + offset;
     if (g <= 0) continue;
     let natTax;
     if (method === 'truncate') {
@@ -1551,23 +1568,24 @@ function calcAutoTaxRate(preTaxProfit) {
 
 // 個人チェックボックス切替
 function toggleSalesPersonal() {
-  window._salesData = null;
-  document.getElementById('sales-result').style.display = 'none';
-  document.getElementById('sales-print-btn').style.display = 'none';
-  document.getElementById('sales-print-area').innerHTML = '';
+  clearPrintableResult('sales');
   const isPersonal = document.getElementById('sales-personal-check').checked;
   const label = document.getElementById('sales-profit-label');
   label.textContent = isPersonal ? '手元に残したい金額（目標利益）' : '手元に残したい金額（税引後利益目標）';
 }
 
 function calcSales() {
-  const targetProfit = parseNum(document.getElementById('target-profit').value);
-  const grossMarginPct = parseNum(document.getElementById('gross-margin').value);
-  const fixedCost = parseNum(document.getElementById('fixed-cost').value);
+  clearPrintableResult('sales');
+  const targetProfit = parseAmount(document.getElementById('target-profit').value);
+  const marginText = document.getElementById('gross-margin').value.trim()
+    .replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const grossMarginPct = /^(?:\d+\.?\d*|\.\d+)$/.test(marginText) ? Number(marginText) : NaN;
+  const fixedCost = parseAmount(document.getElementById('fixed-cost').value, { optional: true });
   const isPersonal = document.getElementById('sales-personal-check').checked;
 
-  if (targetProfit <= 0) { alert('手元に残したい金額を入力してください'); return; }
-  if (grossMarginPct <= 0 || grossMarginPct > 100) { alert('粗利率は1〜100の間で入力してください'); return; }
+  if (!(targetProfit > 0)) { alert('手元に残したい金額を入力してください'); return; }
+  if (!Number.isFinite(fixedCost)) { alert('固定費を数字で入力してください'); return; }
+  if (!(grossMarginPct > 0 && grossMarginPct <= 100)) { alert('粗利率は1〜100の間で入力してください'); return; }
 
   const grossMargin = grossMarginPct / 100;
   let preTaxProfit, taxAmount, taxLabel, requiredSales;
@@ -2455,7 +2473,7 @@ function selectForCalc(category, years, name) {
   document.getElementById('dep-used-check').checked = false;
   document.getElementById('dep-used-section').style.display = 'none';
   document.getElementById('dep-used-result').innerHTML = '';
-  document.getElementById('dep-calc-result').style.display = 'none';
+  hideDepSchedule();
   updateDepMethodInfo();
   setTimeout(function(){ calcDiv.scrollIntoView({ behavior: 'smooth' }); }, 50);
 }
@@ -2472,13 +2490,17 @@ function openDepCalcManual() {
   document.getElementById('dep-used-check').checked = false;
   document.getElementById('dep-used-section').style.display = 'none';
   document.getElementById('dep-used-result').innerHTML = '';
-  document.getElementById('dep-calc-result').style.display = 'none';
+  hideDepSchedule();
   updateDepMethodInfo();
   setTimeout(function(){ calcDiv.scrollIntoView({ behavior: 'smooth' }); }, 50);
 }
 
-function toggleUsedAsset() {
+function hideDepSchedule() {
   document.getElementById('dep-calc-result').style.display = 'none';
+}
+
+function toggleUsedAsset() {
+  hideDepSchedule();
   const checked = document.getElementById('dep-used-check').checked;
   document.getElementById('dep-used-section').style.display = checked ? 'block' : 'none';
   if (!checked) {
@@ -2494,7 +2516,7 @@ function toggleUsedAsset() {
 }
 
 function calcUsedLife() {
-  document.getElementById('dep-calc-result').style.display = 'none';
+  hideDepSchedule();
   const statutoryLife = depOriginalLife || parseInt(document.getElementById('dep-calc-life').value) || 0;
   if (statutoryLife <= 0) {
     document.getElementById('dep-used-result').innerHTML = '<span style="color:var(--danger);">先に耐用年数を入力してください</span>';
@@ -2546,6 +2568,7 @@ function calcUsedLife() {
 }
 
 function toggleKojin() {
+  hideDepSchedule();
   updateDepMethodInfo();
 }
 
@@ -2578,10 +2601,14 @@ function getDepMethod() {
 
 function formatDepCost(el, event) {
   // 手入力中は自動で入れた桁区切りを付け直し、小数点は確定まで残す。
-  const editing = event && event.inputType !== 'insertFromPaste';
-  const cost = parseYen(editing ? el.value.replace(/,/g, '') : el.value);
+  const editing = event && (event.inputType?.startsWith('delete') ||
+    (event.inputType === 'insertText' && (event.data == null || /^[0-9０-９.．]$/.test(event.data))));
+  const cost = parseAmount(editing && el.dataset.formatted ? el.value.replace(/,/g, '') : el.value);
   if (Number.isFinite(cost) && !(editing && /[.．]/.test(el.value))) {
     el.value = fmt(cost);
+    el.dataset.formatted = 'true';
+  } else if (!editing || !/[.．]/.test(el.value)) {
+    delete el.dataset.formatted;
   }
   const notesDiv = document.getElementById('dep-cost-notes');
   let html = '';
@@ -2656,8 +2683,9 @@ function straightLineRate(life) {
 }
 
 function calcDepSchedule() {
+  hideDepSchedule();
   const life = parseInt(document.getElementById('dep-calc-life').value);
-  const cost = parseYen(document.getElementById('dep-calc-cost').value);
+  const cost = parseAmount(document.getElementById('dep-calc-cost').value);
   const firstMonths = parseInt(document.getElementById('dep-calc-months').value);
   const method = getDepMethod();
 
@@ -2831,8 +2859,14 @@ const taxRateTables = {
 function showTaxRates() {
   const type = document.getElementById('rate-type').value;
   const amountStr = document.getElementById('rate-amount').value;
-  const amount = parseNum(amountStr);
+  const amount = parseAmount(amountStr, { optional: true, fraction: 'keep' });
   const table = taxRateTables[type];
+  let taxableAmount = Math.max(0, amount - (table.exemption || 0));
+  // 所得税・贈与税は課税標準の1,000円未満切捨て（国税通則法118条）
+  if (type === 'income' || table.exemption) {
+    taxableAmount = Math.floor(taxableAmount / 1000) * 1000;
+  }
+  const applicableBracket = table.brackets.find(b => taxableAmount > b.over && taxableAmount <= b.upto);
 
   let html = '';
   html += '<div style="font-weight:600; color:var(--heading); font-size:0.95rem; margin-bottom:12px;">' + table.title + '</div>';
@@ -2846,7 +2880,7 @@ function showTaxRates() {
   html += '<tr style="background:var(--action-bg); color:var(--on-action);"><th style="padding:8px; text-align:left;">' + table.baseLabel + '</th><th style="padding:8px; text-align:center;">税率</th><th style="padding:8px; text-align:right;">控除額</th></tr>';
 
   table.brackets.forEach((b, i) => {
-    const isTarget = amount > 0 && (type.startsWith('gift') ? (amount - (table.exemption || 0)) : amount) > b.over && (type.startsWith('gift') ? (amount - (table.exemption || 0)) : amount) <= b.upto;
+    const isTarget = b === applicableBracket;
     const bg = isTarget ? 'background:var(--surface-blue); font-weight:600;' : (i % 2 === 0 ? 'background:var(--surface-neutral);' : '');
     const overStr = b.over === 0 ? '' : fmt(b.over) + '円超';
     const uptoStr = b.upto === Infinity ? '' : fmt(b.upto) + '円以下';
@@ -2860,28 +2894,9 @@ function showTaxRates() {
   html += '</table></div>';
 
   // 金額が入力されていれば税額計算
-  if (amount > 0) {
-    let taxableAmount = amount;
-    if (table.exemption) {
-      taxableAmount = Math.max(0, amount - table.exemption);
-    }
-    // 所得税・贈与税は課税標準の1,000円未満切捨て（国税通則法118条）
-    if (type === 'income' || table.exemption) {
-      taxableAmount = Math.floor(taxableAmount / 1000) * 1000;
-    }
-
-    let applicableBracket = null;
-    for (const b of table.brackets) {
-      if (taxableAmount > b.over && taxableAmount <= b.upto) {
-        applicableBracket = b;
-        break;
-      }
-    }
-    // 最高税率超え
-    if (!applicableBracket && taxableAmount > 0) {
-      applicableBracket = table.brackets[table.brackets.length - 1];
-    }
-
+  if (!Number.isFinite(amount) || amount < 0) {
+    html += '<p class="note" style="color:var(--danger);">金額を数字で入力してください。</p>';
+  } else if (amount > 0) {
     if (applicableBracket && taxableAmount > 0) {
       let tax = Math.floor(taxableAmount * applicableBracket.rate / 100 - applicableBracket.deduction);
       if (table.exemption) tax = Math.floor(tax / 100) * 100; // 贈与税の税額は100円未満切捨て（国税通則法119条）
@@ -3266,7 +3281,7 @@ function setGensenKo(type) {
 }
 
 function calcGensenSalary() {
-  const salary = parseNum(document.getElementById('gensen-salary-amount').value);
+  const salary = parseAmount(document.getElementById('gensen-salary-amount').value, { optional: true });
   const fuyou = parseInt(document.getElementById('gensen-fuyou').value);
   const year = document.getElementById('gensen-year').value;
   const yearData = gensenTables[year];
@@ -3332,7 +3347,10 @@ function calcGensenSalary() {
   }
 
   // Show result card
-  if (salary > 0 && salary < yearData.zeroThreshold && gensenKoType === 'otsu' && yearData.otsuLowRate) {
+  if (!Number.isFinite(salary) || salary < 0) {
+    resultCard.innerHTML = '<p class="note" style="color:var(--danger);">給与額を数字で入力してください。</p>';
+    resultCard.style.display = 'block';
+  } else if (salary > 0 && salary < yearData.zeroThreshold && gensenKoType === 'otsu' && yearData.otsuLowRate) {
     const lowTax = Math.floor(salary * yearData.otsuLowRate);
     resultCard.innerHTML = '<div class="gensen-result-card"><div class="amount">' + fmt(lowTax) + ' 円</div><div class="label">源泉徴収税額（乙欄・' + fmt(yearData.zeroThreshold) + '円未満は金額の3.063%）</div></div>';
     resultCard.style.display = 'block';
@@ -3358,7 +3376,7 @@ function calcGensenSalary() {
     resultCard.innerHTML = '<div class="gensen-result-card"><div class="amount" style="font-size:1rem; color:var(--text-muted);">該当する範囲がありません</div><div class="label">表の範囲外（' + fmt(yearData.data[0][0]) + '〜' + fmt(tableMax) + '円に対応）</div></div>';
     resultCard.style.display = 'block';
   } else {
-    resultCard.style.display = 'none';
+    clearResult('gensen-salary-result-card');
   }
 
   // Build table or breakdown for high brackets
@@ -3431,7 +3449,7 @@ function setHoshuMode(mode) {
     document.getElementById('hoshu-input-label').textContent = '手取額（源泉徴収後の受取額）';
     document.getElementById('hoshu-amount').placeholder = '例: 1346895';
   }
-  document.getElementById('hoshu-result').style.display = 'none';
+  clearResult('hoshu-result');
 }
 
 function calcHoshuForward(gross) {
@@ -3469,7 +3487,8 @@ function calcHoshuReverse(net) {
   }
 
   // 探索して正確な値を見つける
-  for (let g = grossEstimate - 5; g <= grossEstimate + 5; g++) {
+  for (let offset = -5; offset <= 5; offset++) {
+    const g = grossEstimate + offset;
     if (g <= 0) continue;
     const t = calcHoshuForward(g);
     if (g - t === net) {
@@ -3482,8 +3501,9 @@ function calcHoshuReverse(net) {
 }
 
 function calcHoshu() {
-  const amount = parseNum(document.getElementById('hoshu-amount').value);
-  if (amount <= 0) { alert('金額を入力してください'); return; }
+  clearResult('hoshu-result');
+  const amount = parseAmount(document.getElementById('hoshu-amount').value);
+  if (!(amount > 0)) { alert('金額を入力してください'); return; }
 
   let gross, tax, net, approx = false;
 
@@ -3534,7 +3554,23 @@ function toggleFlowOverview() {
 let flowPath = [];
 const allStepIds = ['1','2','3','4','5','6','7','8a','8b','9'];
 
+function clearAnbun(id) {
+  clearResult(id);
+  clearPrintableResult('flow');
+}
+
 function flowAnswer(step, answer) {
+  clearPrintableResult('flow');
+  // 金額欄は任意。入力があるときは、回答を固定する前に現在の金額で計算する。
+  if (step === '8a' || step === '8b') {
+    const disaster = step === '8a';
+    clearResult(disaster ? 'flow-anbun-result-d' : 'flow-anbun-result');
+    const fields = disaster ? ['flow-expense-d'] : ['flow-expense', 'flow-book-value'];
+    if (answer === 'yes' && fields.some(id => document.getElementById(id).value.trim())) {
+      const valid = disaster ? calcAnbunDisaster() : calcAnbun();
+      if (!valid) return;
+    }
+  }
   const stepEl = document.getElementById('flow-step-' + step);
   stepEl.querySelectorAll('.flow-btn').forEach(b => b.classList.remove('selected'));
   const btnMap = { yes: '.flow-yes', no: '.flow-no' };
@@ -3621,13 +3657,10 @@ function flowReset() {
     el.querySelectorAll('.flow-btn').forEach(b => b.classList.remove('selected'));
     if (id !== '1') el.style.display = 'none';
   });
-  document.getElementById('flow-result').style.display = 'none';
+  clearPrintableResult('flow');
   document.getElementById('flow-reset-btn').style.display = 'none';
-  document.getElementById('flow-print-btn').style.display = 'none';
-  ['flow-anbun-result','flow-anbun-result-d'].forEach(function(id) {
-    const el = document.getElementById(id);
-    if (el) { el.style.display = 'none'; }
-  });
+  clearResult('flow-anbun-result');
+  clearResult('flow-anbun-result-d');
   ['flow-expense','flow-book-value','flow-expense-d'].forEach(function(id) {
     const el = document.getElementById(id);
     if (el) { el.value = ''; }
@@ -3636,11 +3669,12 @@ function flowReset() {
 }
 
 function calcAnbunDisaster() {
-  const expense = parseInt(document.getElementById('flow-expense-d').value.replace(/[,，]/g, ''));
+  clearPrintableResult('flow');
+  const expense = parseAmount(document.getElementById('flow-expense-d').value);
   if (isNaN(expense) || expense <= 0) {
     document.getElementById('flow-anbun-result-d').innerHTML = '<span style="color:var(--danger);">支出額を入力してください</span>';
     document.getElementById('flow-anbun-result-d').style.display = 'block';
-    return;
+    return false;
   }
   const shuzenhi = Math.floor(expense * 3 / 10); // 法人税基本通達7-8-6(3)
   const shihon = expense - shuzenhi;
@@ -3650,15 +3684,17 @@ function calcAnbunDisaster() {
     '<tr><td style="padding:6px 0;font-weight:700;color:var(--danger);">→ 資本的支出（70%）</td><td style="text-align:right;font-weight:700;font-size:1.1rem;color:var(--danger);">¥' + fmt(shihon) + '</td></tr>' +
     '</table>';
   el.style.display = 'block';
+  return true;
 }
 
 function calcAnbun() {
-  const expense = parseInt(document.getElementById('flow-expense').value.replace(/[,，]/g, ''));
-  const bookVal = parseInt(document.getElementById('flow-book-value').value.replace(/[,，]/g, ''));
+  clearPrintableResult('flow');
+  const expense = parseAmount(document.getElementById('flow-expense').value);
+  const bookVal = parseAmount(document.getElementById('flow-book-value').value);
   if (isNaN(expense) || isNaN(bookVal) || expense <= 0 || bookVal <= 0) {
     document.getElementById('flow-anbun-result').innerHTML = '<span style="color:var(--danger);">金額を入力してください</span>';
     document.getElementById('flow-anbun-result').style.display = 'block';
-    return;
+    return false;
   }
   const a = Math.floor(expense * 3 / 10);
   const b = Math.floor(bookVal / 10);
@@ -3672,6 +3708,7 @@ function calcAnbun() {
     '<tr><td style="padding:6px 0;font-weight:700;color:var(--danger);">→ 資本的支出</td><td style="text-align:right;font-weight:700;font-size:1.1rem;color:var(--danger);">¥' + fmt(shihon) + '</td></tr>' +
     '</table>';
   el.style.display = 'block';
+  return true;
 }
 
 // ===== 年度別料率データ =====
@@ -3824,11 +3861,12 @@ function calcShotokuzei(taxableIncome) {
 }
 
 function calcYakuin() {
-  const monthly = parseNum(document.getElementById('yakuin-salary').value);
+  clearPrintableResult('yakuin');
+  const monthly = parseAmount(document.getElementById('yakuin-salary').value);
   const ageType = document.getElementById('yakuin-age').value;
   const dependents = parseInt(document.getElementById('yakuin-dependents').value);
 
-  if (monthly <= 0) { alert('役員報酬（月額）を入力してください'); return; }
+  if (!(monthly > 0)) { alert('役員報酬（月額）を入力してください'); return; }
 
   const h = getHyojun(monthly);
 
@@ -4099,11 +4137,9 @@ function syncKaigoMax() {
 }
 
 function calcKokuho() {
-  var totalIncome = parseYen(document.getElementById('kokuho-income').value);
+  clearPrintableResult('kokuho');
+  var totalIncome = parseAmount(document.getElementById('kokuho-income').value);
   if (!Number.isFinite(totalIncome)) {
-    window._kokuhoData = null;
-    document.getElementById('kokuho-result').style.display = 'none';
-    document.getElementById('kokuho-print-btn').style.display = 'none';
     alert('世帯の総所得金額等を数字で入力してください。所得がない場合は0を入力してください。');
     return;
   }
@@ -4515,11 +4551,11 @@ calcGensenSalary();
 </details>
 <div class="form-group">
 <label>クライアント名（印刷資料用・任意）</label>
-<input id="yakuin-client-name" placeholder="例: 株式会社○○ 代表取締役 ○○様" type="text"/>
+<input id="yakuin-client-name" oninput="clearPrintableResult('yakuin')" placeholder="例: 株式会社○○ 代表取締役 ○○様" type="text"/>
 </div>
 <div class="form-group">
 <label>適用年度</label>
-<select id="yakuin-year">
+<select id="yakuin-year" onchange="clearPrintableResult('yakuin')">
 <option selected="" value="R8">令和8年度（2026年3月分〜）</option>
 <option value="R7">令和7年度（2025年3月分〜）</option>
 </select>
@@ -4527,12 +4563,12 @@ calcGensenSalary();
 <div class="form-group">
 <label>役員報酬（月額・額面）</label>
 <div class="input-prefix">
-<input id="yakuin-salary" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcYakuin();}" placeholder="例: 500000" type="text"/>
+<input id="yakuin-salary" oninput="clearPrintableResult('yakuin')" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcYakuin();}" placeholder="例: 500000" type="text"/>
 </div>
 </div>
 <div class="form-group">
 <label>年齢区分</label>
-<select id="yakuin-age">
+<select id="yakuin-age" onchange="clearPrintableResult('yakuin')">
 <option value="under40">40歳未満（介護保険なし）</option>
 <option selected="" value="40to64">40〜64歳（介護保険あり）</option>
 <option value="over65">65歳以上（介護保険なし）</option>
@@ -4540,7 +4576,7 @@ calcGensenSalary();
 </div>
 <div class="form-group">
 <label>扶養親族等の数</label>
-<select id="yakuin-dependents">
+<select id="yakuin-dependents" onchange="clearPrintableResult('yakuin')">
 <option selected="" value="0">0人</option>
 <option value="1">1人</option>
 <option value="2">2人</option>
@@ -4560,7 +4596,7 @@ calcGensenSalary();
       ※ 子ども・子育て支援金は令和8年4月分から。令和8年3月分にはかかりません<br/>
       ※ 賞与なし・雇用保険なしの前提です
     </p>
-<div class="page-changelog">更新: v1.9.0 (2026-12-23) 令和7年度の保険料率（10.24%・介護1.59%）と令和7年分の基礎控除・給与所得控除を訂正、高所得者の配偶者控除、住民税の調整控除・均等割・非課税、社会保険料の端数、会社負担の拠出金を反映 | v1.8.0 (2026-12-23) 令和8年の給与所得控除・基礎控除を国税庁の表に合わせて訂正 | v1.7.0 (2026-04-07) 基礎控除を所得額で逓減計算（全パターン対応） | v1.6.0 (2026-04-07) R8税制改正対応（給与所得控除+9万・基礎控除104万） | v1.5.0 (2026-04-07) 住民税所得割をlocalStorageに追加保存 | v1.4.0 (2026-04-07) ふるさと納税へのリンク追加 | v1.3.0 (2026-04-07) ふるさと納税とlocalStorage連携 | v1.2.0 (2026-03-29) 住民税追加・印刷機能 | v1.1.0 (2026-03-26) R8料率に更新 | v1.0.0 (2026-03-26) 初版</div>
+<div class="page-changelog">更新: v1.9.1 (2026-12-27) 金額の読み取りと入力変更後の表示・印刷を修正 | v1.9.0 (2026-12-23) 令和7年度の保険料率（10.24%・介護1.59%）と令和7年分の基礎控除・給与所得控除を訂正、高所得者の配偶者控除、住民税の調整控除・均等割・非課税、社会保険料の端数、会社負担の拠出金を反映 | v1.8.0 (2026-12-23) 令和8年の給与所得控除・基礎控除を国税庁の表に合わせて訂正 | v1.7.0 (2026-04-07) 基礎控除を所得額で逓減計算（全パターン対応） | v1.6.0 (2026-04-07) R8税制改正対応（給与所得控除+9万・基礎控除104万） | v1.5.0 (2026-04-07) 住民税所得割をlocalStorageに追加保存 | v1.4.0 (2026-04-07) ふるさと納税へのリンク追加 | v1.3.0 (2026-04-07) ふるさと納税とlocalStorage連携 | v1.2.0 (2026-03-29) 住民税追加・印刷機能 | v1.1.0 (2026-03-26) R8料率に更新 | v1.0.0 (2026-03-26) 初版</div>
 </div>
 </div>
 <!-- ===== 印刷用役員報酬資料（通常時は非表示） ===== -->
@@ -4589,7 +4625,7 @@ calcGensenSalary();
 </details>
 <div class="form-group">
 <label>適用年度</label>
-<select id="kokuho-year">
+<select id="kokuho-year" onchange="clearPrintableResult('kokuho')">
 <option selected="" value="R8">令和8年度</option>
 <option value="R7">令和7年度</option>
 <option value="R6">令和6年度</option>
@@ -4598,13 +4634,13 @@ calcGensenSalary();
 <div class="form-group">
 <label>世帯の総所得金額等（年額）</label>
 <div class="input-prefix">
-<input id="kokuho-income" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcKokuho();}" placeholder="例: 4000000" type="text"/>
+<input id="kokuho-income" oninput="clearPrintableResult('kokuho')" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcKokuho();}" placeholder="例: 4000000" type="text"/>
 </div>
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 事業所得・給与所得・不動産所得等の合計（世帯主＋被保険者全員分）</span>
 </div>
 <div class="form-group">
 <label>被保険者数（国保に加入している人）</label>
-<select id="kokuho-members" onchange="syncKaigoMax()">
+<select id="kokuho-members" onchange="clearPrintableResult('kokuho'); syncKaigoMax()">
 <option selected="" value="1">1人</option>
 <option value="2">2人</option>
 <option value="3">3人</option>
@@ -4614,14 +4650,14 @@ calcGensenSalary();
 </div>
 <div class="form-group">
 <label>うち40〜64歳の人数（介護分の対象）</label>
-<select id="kokuho-kaigo">
+<select id="kokuho-kaigo" onchange="clearPrintableResult('kokuho')">
 <option value="0">0人</option>
 <option selected="" value="1">1人</option>
 </select>
 </div>
 <div class="form-group">
 <label>うち18歳未満の人数（令和8年度からの子ども・子育て支援金分で使用）</label>
-<select id="kokuho-minors">
+<select id="kokuho-minors" onchange="clearPrintableResult('kokuho')">
 <option selected="" value="0">0人</option>
 <option value="1">1人</option>
 <option value="2">2人</option>
@@ -4632,7 +4668,7 @@ calcGensenSalary();
 </div>
 <div class="form-group">
 <label>給与所得者等の数</label>
-<select id="kokuho-salary-earners">
+<select id="kokuho-salary-earners" onchange="clearPrintableResult('kokuho')">
 <option value="0">0人</option>
 <option selected="" value="1">1人</option>
 <option value="2">2人</option>
@@ -4650,7 +4686,7 @@ calcGensenSalary();
       ※ 7割・5割・2割軽減の自動判定付き。未就学児の均等割軽減には未対応<br/>
       ※ 所得のある加入者が2人以上の世帯、合計所得2,400万円超の人がいる世帯では、実際の額と差が出ます
     </p>
-<div class="page-changelog">更新: v1.2.1 (2026-12-27) 全角・円記号付きの所得に対応し、読み取れない入力では計算を停止 | v1.2.0 (2026-12-23) 令和8年度の料率と子ども・子育て支援金分を追加、令和6年度の料率・限度額を大阪市の公表値に訂正、選んだ年度の率を表示 | v1.1.0 (2026-03-30) 印刷機能追加 | v1.0.0 (2026-03-27) 初版作成</div>
+<div class="page-changelog">更新: v1.2.2 (2026-12-27) 所得の空白区切りに対応し、条件変更後の結果と印刷を無効化 | v1.2.1 (2026-12-27) 全角・円記号付きの所得に対応し、読み取れない入力では計算を停止 | v1.2.0 (2026-12-23) 令和8年度の料率と子ども・子育て支援金分を追加、令和6年度の料率・限度額を大阪市の公表値に訂正、選んだ年度の率を表示 | v1.1.0 (2026-03-30) 印刷機能追加 | v1.0.0 (2026-03-27) 初版作成</div>
 </div>
 </div>
 <!-- ===== 印刷用国保資料（通常時は非表示） ===== -->

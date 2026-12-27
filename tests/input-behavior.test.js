@@ -3,14 +3,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const pageScripts = require("./page-scripts.cjs");
 
 const root = path.resolve(__dirname, "..");
 
 function inlineScript(fileName) {
   const html = fs.readFileSync(path.join(root, fileName), "utf8");
-  const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
+  const scripts = pageScripts(html);
   assert.ok(scripts.length, `${fileName} must contain an inline script`);
-  return scripts.at(-1)[1].replace(/\nsetup\(\);\s*$/, "\n");
+  return scripts.join("\n").replace(/\nsetup\(\);\s*$/, "\n");
 }
 
 function element() {
@@ -91,7 +92,7 @@ function loadBeppyou() {
     }
   });
   const expose = `\nglobalThis.testApi = {
-    parseMoney, formatInput, getRows, collectData, calculate, updateResults, saveCurrent,
+    parseMoney, formatInput, getRows, collectData, calculate, updateResults, saveCurrent, copyResult,
     addRow, setup,
     readStore, refreshSavedList, loadSelected
   };`;
@@ -403,4 +404,50 @@ test("別表4は旧形式の保存データの0と仮計後加算を読み込め
   assert.equal(document.getElementById("loss-carryforward").value, "0");
   assert.equal(document.getElementById("input-notice").hidden, true);
   assert.equal(document.getElementById("income-amount").textContent, "1,000円");
+});
+
+test("別表4は金額の誤りで小計・所得・印刷を消し、修正後に復帰する", () => {
+  const { api, document } = loadBeppyou();
+  const input = document.getElementById("current-profit");
+  const button = document.getElementById("print-button");
+  for (const value of ["1,,000", "123円4", "9007199254740992"]) {
+    input.value = "￥1 ５００ 000円";
+    assert.equal(api.updateResults(), true);
+    assert.equal(document.getElementById("income-amount").textContent, "1,500,000円");
+    assert.equal(button.disabled, false);
+    input.value = value;
+    assert.equal(api.updateResults(), false);
+    for (const id of ["income-amount", "r-income", "addition-total"]) assert.equal(document.getElementById(id).textContent, "");
+    assert.equal(button.disabled, true);
+  }
+});
+
+test("別表4は単位付きの2つの金額をつなげず、コピー済みの表示も残さない", () => {
+  const { api, document } = loadBeppyou();
+  const input = document.getElementById("current-profit");
+  const status = document.getElementById("copy-status");
+  for (const value of ["１，２００円、３，４００円", "８００ 円　５００ 円"]) {
+    input.value = "10000";
+    assert.equal(api.updateResults(), true);
+    status.textContent = "コピーしました。";
+    input.value = value;
+    api.copyResult();
+    assert.match(status.textContent, /コピーしていません/);
+    status.textContent = "コピーしました。";
+    assert.equal(api.updateResults(), false);
+    assert.equal(status.textContent, "");
+    assert.equal(api.saveCurrent(), false);
+  }
+});
+
+// 各ページは1ファイルだけ保存しても動く約束なので、共通の処理もページの中に同じ内容で持つ。
+test("金額の読み取りは4ページとも同じ内容で、自作の外部ファイルに頼らない", () => {
+  const sources = ["index.html", "beta.html", "nozei-calendar.html", "beppyou4-keisan.html"].map((name) => {
+    const html = fs.readFileSync(path.join(root, name), "utf8").replace(/\r\n/g, "\n");
+    assert.doesNotMatch(html, /<script[^>]*\bsrc="(?!https:)/, name);
+    const found = html.match(/function parseAmount\([\s\S]*?\n}\n/g);
+    assert.equal(found?.length, 1, name);
+    return found[0];
+  });
+  assert.equal(new Set(sources).size, 1);
 });

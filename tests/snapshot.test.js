@@ -14,15 +14,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const pageScripts = require("./page-scripts.cjs");
 
 const root = path.resolve(__dirname, "..");
 
 // vm の中で作られたオブジェクトを、比較しやすい素のオブジェクトにする。
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-// src 属性のないインラインの <script> を、ページに書かれた順に取り出す。
 function inlineScripts(html, fileName) {
-  const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
+  const scripts = pageScripts(html);
   assert.ok(scripts.length, `${fileName} must contain an inline script`);
   return scripts;
 }
@@ -128,6 +128,8 @@ function loadPage(fileName, options = {}) {
       return element();
     },
     querySelectorAll() { return []; },
+    head: element(),
+    body: element(),
     documentElement: element()
   };
   const storage = new Map();
@@ -169,6 +171,15 @@ function loadPage(fileName, options = {}) {
     alerts,
     // const / let で宣言された値も読めるよう、式として評価する。
     evaluate(expression) { return vm.runInContext(expression, context); },
+    // HTMLに設定された入力・変更処理を呼ぶ。
+    edit(id, value) {
+      const tag = html.match(new RegExp('<(input|select)\\b[^>]*\\bid="' + id + '"[^>]*>'))[0];
+      const event = tag.startsWith("<select") || tag.includes('type="checkbox"') ? "change" : "input";
+      const handler = tag.match(new RegExp('on' + event + '="([^"]+)"'));
+      const input = document.getElementById(id);
+      input.value = value;
+      if (handler) vm.runInContext("(function(event) {" + handler[1] + "})", context).call(input, { type: event });
+    },
     // 入力欄の値をまとめて書き込む。
     setValues(values) {
       for (const [id, value] of Object.entries(values)) document.getElementById(id).value = value;
@@ -182,6 +193,275 @@ function loadPage(fileName, options = {}) {
 }
 
 // ==================== 入力・再計算と印刷 ====================
+test("ふるさと納税は全角カンマの所得控除を読み、不正な金額では印刷できない", () => {
+  const page = loadPage("beta.html");
+  const api = page.context;
+  page.setValues({ "furusato-income": "6000000", "furusato-year": "R8" });
+  for (const deduction of ["1,500,000", "1，500，000", "￥１ 500　０００円"]) {
+    page.setValues({ "furusato-deduction": deduction });
+    api.calcFurusato();
+    assert.ok(api._furusatoData, deduction);
+    assert.equal(api._furusatoData.limit, 137527);
+  }
+  for (const id of ["furusato-income", "furusato-deduction", "furusato-jumin-shotokuwari"]) {
+    page.setValues({ "furusato-income": "6000000", "furusato-deduction": "1500000", [id]: "1,23" });
+    page.alerts.length = 0;
+    api.calcFurusato();
+    assert.ok(page.alerts.length && !api._furusatoData, id);
+  }
+});
+
+test("給与・報酬・役員報酬・利息は全角混在と空白区切りの50万円を同じ金額で計算する", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  page.setValues({ "gensen-year": "2026", "gensen-fuyou": "0" });
+  function calculate(value) {
+    page.setValues({ "gensen-salary-amount": value, "hoshu-amount": value, "yakuin-salary": value, "deposit-amount": value });
+    api.calcGensenSalary();
+    api.calcHoshu();
+    api.calcYakuin();
+    api.calcInterest();
+    return [page.text("gensen-salary-result-card"), page.text("hoshu-result"), page.text("interest-result"),
+      api._yakuinData.monthly, JSON.parse(api.localStorage.getItem("yakuin_furusato")).monthly];
+  }
+  const expected = calculate("500000");
+  assert.match(expected[0], /28,190/);
+  assert.match(expected[1], /51,050/);
+  assert.match(expected[2], /500,000/);
+  assert.deepEqual(expected.slice(3), [500000, 500000]);
+  for (const value of ["500,０００", "500 000", "¥５００，000円"]) assert.deepEqual(calculate(value), expected);
+});
+
+test("報酬は3桁ごとの空白だけを読み、不正な文字や複数の金額を拒否する", () => {
+  const page = loadPage("index.html");
+  page.setValues({ "hoshu-amount": "1 500 000" });
+  page.context.calcHoshu();
+  assert.match(page.text("hoshu-result"), /204,200/);
+  for (const value of ["12 34", "1234 567", "500,000 100", "1\t500", "1,,000", "100円200", "1e6", "1.2.3", "9".repeat(400)]) {
+    page.setValues({ "hoshu-amount": value });
+    page.alerts.length = 0;
+    page.context.calcHoshu();
+    assert.equal(page.alerts.length, 1, value);
+    assert.equal(page.document.getElementById("hoshu-result").style.display, "none");
+  }
+});
+
+test("役員報酬は空欄・0円・入力変更で直前の結果と印刷を消す", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  let prints = 0;
+  api.print = () => prints++;
+  for (const value of ["", "0", "500x", "600000"]) {
+    page.setValues({ "yakuin-salary": "500000" });
+    api.calcYakuin();
+    assert.equal(api._yakuinData.monthly, 500000);
+    api.printYakuin();
+    prints = 0;
+    if (value === "600000") page.edit("yakuin-salary", value);
+    else {
+      page.setValues({ "yakuin-salary": value });
+      api.calcYakuin();
+    }
+    api.printYakuin();
+    assert.equal(prints, 0, value);
+    assert.ok(!api._yakuinData);
+    assert.equal(page.text("yakuin-print-area"), "");
+    for (const id of ["yakuin-result", "yakuin-print-btn"]) assert.equal(page.document.getElementById(id).style.display, "none");
+  }
+});
+
+test("役員報酬の年分をふるさと納税の選択・結果・印刷に引き継ぐ", () => {
+  const source = loadPage("index.html");
+  const page = loadPage("beta.html");
+  const api = page.context;
+  api.localStorage = source.context.localStorage;
+  source.setValues({ "yakuin-year": "R7", "yakuin-salary": "500000", "yakuin-age": "under40", "yakuin-dependents": "0" });
+  source.context.calcYakuin();
+  page.setValues({ "furusato-year": "R8" });
+  api.importFromYakuin();
+  assert.equal(page.document.getElementById("furusato-year").value, "R7");
+  api.calcFurusato();
+  assert.equal(api._furusatoData.limit, 78375);
+  assert.match(page.text("furusato-result"), /令和7年分/);
+  const reports = [];
+  api.print = () => reports.push(page.text("furusato-print-area"));
+  api.printFurusato();
+  assert.match(reports[0], /令和7年分.*78,375/);
+  page.edit("furusato-year", "R8");
+  api.printFurusato();
+  assert.equal(reports.length, 1);
+  assert.equal(page.text("furusato-print-area"), "");
+});
+
+test("壁一覧は判定時の年収と勤務先で印刷し、条件の変更やエラーで無効にする", () => {
+  const page = loadPage("beta.html");
+  const api = page.context;
+  const reports = [];
+  api.print = () => reports.push(page.text("wall-print-area"));
+  for (const [id, value] of [["annual-income", "180"], ["employer-size", "small"], ["wall-year", "R8"], ["annual-income", "120x"]]) {
+    page.setValues({ "annual-income": "120", "employer-size": "large", "wall-year": "R7" });
+    api.calcWalls();
+    assert.match(page.text("income-display"), /120 万円/);
+    api.printWalls();
+    assert.match(reports.pop(), /120 万円.*106万の壁/);
+    if (value === "120x") {
+      page.setValues({ [id]: value });
+      api.calcWalls();
+    } else page.edit(id, value);
+    api.printWalls();
+    assert.equal(reports.length, 0, id);
+    assert.equal(page.document.getElementById("wall-result").style.display, "none");
+    assert.equal(page.document.getElementById("wall-print-btn").style.display, "none");
+    assert.equal(page.text("wall-print-area"), "");
+  }
+});
+
+test("壁一覧の印刷は未判定の入力を混ぜず、年収0万円も表示する", () => {
+  const page = loadPage("beta.html");
+  const reports = [];
+  page.context.print = () => reports.push(page.text("wall-print-area"));
+  for (const income of ["120", "0"]) {
+    page.setValues({ "annual-income": income, "employer-size": "large", "wall-year": "R7" });
+    page.context.calcWalls();
+    page.setValues({ "annual-income": "180", "employer-size": "small", "wall-year": "R8" });
+    page.context.printWalls();
+    assert.match(reports.pop(), new RegExp("令和7年分.*判定対象年収: " + income + " 万円.*106万の壁"));
+  }
+});
+
+test("修繕費は通常・災害の金額変更で古い按分を消し、判定リセットで印刷を止める", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  for (const suffix of ["", "-d"]) {
+    const result = "flow-anbun-result" + suffix;
+    page.setValues({ ["flow-expense" + suffix]: "1500000", "flow-book-value": "5000000" });
+    if (suffix) api.calcAnbunDisaster();
+    else api.calcAnbun();
+    assert.match(page.text(result), /1,050,000/);
+    page.edit("flow-expense" + suffix, "２ 000 000");
+    api.flowAnswer(suffix ? "8a" : "8b", "yes");
+    if (page.document.getElementById(result).style.display !== "none") {
+      assert.match(page.text(result), suffix ? /1,400,000/ : /1,500,000/);
+    }
+    assert.ok(api._flowData);
+    api.flowReset();
+    assert.ok(!api._flowData);
+  }
+});
+
+test("報酬と利息は空欄で再計算したときに前の金額を隠す", () => {
+  const page = loadPage("index.html");
+  for (const [id, result, calc] of [["hoshu-amount", "hoshu-result", "calcHoshu"], ["deposit-amount", "interest-result", "calcInterest"]]) {
+    page.setValues({ [id]: "1500000" });
+    page.context[calc]();
+    assert.equal(page.document.getElementById(result).style.display, "block");
+    page.setValues({ [id]: "" });
+    page.context[calc]();
+    assert.equal(page.document.getElementById(result).style.display, "none");
+  }
+});
+
+test("利息の端数処理を変更すると古い仕訳例が消える", () => {
+  const page = loadPage("index.html");
+  page.setValues({ "deposit-amount": "797", "rounding-method": "truncate" });
+  page.context.calcInterest();
+  assert.match(page.text("interest-result"), /940.*143/);
+  page.edit("rounding-method", "round");
+  assert.equal(page.document.getElementById("interest-result").style.display, "none");
+  page.context.calcInterest();
+  assert.match(page.text("interest-result"), /941.*144/);
+});
+
+test("速算表の強調行は切捨て後の所得税・贈与税の適用税率と一致する", () => {
+  const page = loadPage("index.html");
+  for (const [type, value, rate] of [["income", "1950500", "5%"], ["gift-general", "3100500", "10%"]]) {
+    page.setValues({ "rate-type": type, "rate-amount": value });
+    page.context.showTaxRates();
+    const html = page.document.getElementById("tax-rates-result").innerHTML;
+    const row = html.match(/<tr style="background:var\(--surface-blue\);[^>]*>(.*?)<\/tr>/);
+    assert.equal(row[1].match(/>([\d.]+%)<\/td>/)[1], rate);
+    assert.ok(page.text("tax-rates-result").includes("適用税率 " + rate));
+  }
+});
+
+test("必要売上の固定費は空欄だけを0円とし、金額や粗利率の誤りで印刷を止める", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  for (const [id, value] of [["fixed-cost", "1 23"], ["gross-margin", "50x"], ["target-profit", "￥"]]) {
+    page.setValues({ "target-profit": "￥3 ０００ 000", "gross-margin": "５０．５", "fixed-cost": "" });
+    api.calcSales();
+    assert.equal(api._salesData.fixedCost, 0);
+    assert.equal(api._salesData.grossMarginPct, 50.5);
+    page.setValues({ [id]: value });
+    page.alerts.length = 0;
+    api.calcSales();
+    assert.equal(page.alerts.length, 1);
+    assert.ok(!api._salesData);
+    assert.equal(page.document.getElementById("sales-print-btn").style.display, "none");
+  }
+});
+
+test("国保・必要売上・減価償却は条件を編集すると旧結果が消える", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  page.setValues({ "kokuho-income": "4 000 000", "target-profit": "1000000", "gross-margin": "50",
+    "dep-calc-life": "10", "dep-calc-cost": "1 000 000", "dep-calc-months": "12" });
+  for (const [tool, calc, id, value] of [
+    ["kokuho", "calcKokuho", "kokuho-year", "R7"],
+    ["sales", "calcSales", "fixed-cost", "500000"],
+    ["dep-calc", "calcDepSchedule", "dep-calc-months", "11"]
+  ]) {
+    api[calc]();
+    const result = page.document.getElementById(tool + "-result");
+    assert.equal(result.style.display, "block");
+    page.edit(id, value);
+    assert.equal(result.style.display, "none");
+    assert.ok(!api["_" + tool + "Data"]);
+  }
+  api.calcDepSchedule();
+  page.setValues({ "dep-calc-cost": "100,00" });
+  api.calcDepSchedule();
+  assert.equal(page.document.getElementById("dep-calc-result").style.display, "none");
+});
+
+test("給与と速算表は入力途中の不正な金額に税額を出さず、入力を促す", () => {
+  const page = loadPage("index.html");
+  page.edit("gensen-salary-amount", "500000");
+  page.edit("rate-amount", "1950500");
+  page.edit("gensen-salary-amount", "500x");
+  page.edit("rate-amount", "1,95");
+  assert.match(page.text("gensen-salary-result-card"), /入力してください/);
+  assert.doesNotMatch(page.text("gensen-salary-result-card"), /源泉徴収税額/);
+  assert.match(page.text("tax-rates-result"), /入力してください/);
+  assert.doesNotMatch(page.text("tax-rates-result"), /適用税率/);
+});
+
+test("パートの時給と賃金総額は円記号と全角数字を読み、誤記では計算を止める", () => {
+  const page = loadPage("beta.html");
+  page.setValues({ "pt-wage": "￥１，200", "pt-dailyhours": "6", "pt-avg-total": "３００ 000円",
+    "pt-avg-caldays": "90", "pt-avg-workdays": "60" });
+  page.context.calcParttimeWage();
+  assert.match(page.text("pt-result-c"), /7,200円.*3,333.33円/);
+  page.edit("pt-wage", "1,2");
+  assert.doesNotMatch(page.text("pt-result-c"), /7,200円/);
+  assert.match(page.text("pt-result-c"), /入力してください/);
+});
+
+test("修繕費は取得価額の誤記を直すまで回答を確定しない", () => {
+  const page = loadPage("index.html");
+  page.setValues({ "flow-expense": "2000000", "flow-book-value": "5000000" });
+  page.context.calcAnbun();
+  page.edit("flow-book-value", "5,000x");
+  assert.equal(page.document.getElementById("flow-anbun-result").style.display, "none");
+  page.context.flowAnswer("8b", "yes");
+  assert.ok(!page.context._flowData);
+  assert.match(page.text("flow-anbun-result"), /入力してください/);
+  page.edit("flow-book-value", "￥５ 000 000");
+  page.context.flowAnswer("8b", "yes");
+  assert.equal(page.context._flowData.path.length, 1);
+  assert.match(page.text("flow-anbun-result"), /1,500,000/);
+});
+
 test("取得価額は入力時も計算時も円未満を切り捨てる", () => {
   const page = loadPage("index.html");
   const api = page.context;

@@ -822,6 +822,20 @@ th {
 </main>
 
 <script>
+// 金額全体を検査してから区切りを外す。タブや異なる区切りで並ぶ複数の金額は結合しない。
+function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
+  const text = String(value ?? '').trim()
+    .replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!text && optional) return 0;
+  const match = text.match(/^[￥¥]?\p{Zs}*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+|\d{1,3}(?:[\p{Zs}]+\d{3})+))(\.\d+)?\p{Zs}*円?$/u);
+  if (!match || (fraction === 'reject' && match[2])) return NaN;
+  // 円未満を切り捨てる場合は、数値への変換で繰り上がらないよう整数部分だけを使う。
+  const integer = match[1].replace(/[,、\p{Zs}]/gu, '');
+  if (!Number.isSafeInteger(Number(integer))) return NaN;
+  return Number(fraction === 'keep' && match[2] ? integer + match[2] : integer);
+}
+</script>
+<script>
 const BASE_YEAR = new Date().getFullYear();
 // 国税の確定金額は100円未満切捨て（国税通則法119条1項）。法人住民税・事業税は税目の内訳ごとに切り捨てるため、ここでは丸めない。
 function floorHundred(amount) {
@@ -866,6 +880,9 @@ const individualColumns = [
 const calendarIcon = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect height="18" rx="2" width="18" x="3" y="4"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>';
 const infoIcon = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
 
+// 同じ金額を個別タブと統合タブに表示するため、未修正の入力を項目ごとに保持する。
+const invalidAmounts = new Map();
+
 function setup() {
   document.querySelectorAll('select[data-path="corporate.fiscalMonth"]').forEach(function(select) {
     for (let month = 1; month <= 12; month++) {
@@ -877,22 +894,22 @@ function setup() {
   });
 
   document.querySelectorAll("[data-path]").forEach(function(input) {
-    input.addEventListener("input", function() {
-      updateStateFromInput(input);
+    function recalculate() {
+      // 整形で記号や文字が失われる前に、入力全体を検査する。
+      const amount = parseAmount(input.value, { optional: true, fraction: "reject" });
+      updateStateFromInput(input, amount);
       syncInputs(input);
       renderAll();
-    });
-    input.addEventListener("change", function() {
-      updateStateFromInput(input);
-      syncInputs(input);
-      renderAll();
-    });
+    }
+    input.addEventListener("input", recalculate);
+    input.addEventListener("change", recalculate);
     if (input.classList.contains("money-input")) {
       input.addEventListener("focus", function() {
-        input.value = getByPath(input.dataset.path) || "";
+        if (!invalidAmounts.has(input.dataset.path)) input.value = getByPath(input.dataset.path) || "";
         input.select();
       });
       input.addEventListener("blur", function() {
+        if (invalidAmounts.has(input.dataset.path)) return;
         input.value = formatInputValue(getByPath(input.dataset.path));
         input.classList.remove("invalid");
       });
@@ -915,7 +932,7 @@ function switchTab(tabName) {
   updatePrintHeading();
 }
 
-function updateStateFromInput(input) {
+function updateStateFromInput(input, amount) {
   const path = input.dataset.path;
   if (path === "corporate.fiscalMonth") {
     setByPath(path, input.value ? Number(input.value) : "");
@@ -927,16 +944,19 @@ function updateStateFromInput(input) {
   if (normalized.multiple) warning = "金額は1つずつ入力してください。";
   else if (normalized.negative) warning = "負数は入力できません。0以上の金額で入力してください。";
   else if (/[.．]/.test(input.value)) warning = "小数は入力できません。整数の金額で入力してください。";
+  else if (Number.isNaN(amount)) warning = "金額を正しい桁区切りで入力してください。";
   if (warning) {
+    invalidAmounts.set(path, { raw: input.value, warning });
     input.classList.add("invalid");
     setValidation(warning);
     setByPath(path, 0);
     return;
   }
+  invalidAmounts.delete(path);
   input.classList.remove("invalid");
   setValidation("");
   input.value = normalized.text;
-  setByPath(path, normalized.text ? Number(normalized.text) : 0);
+  setByPath(path, amount ?? Number(normalized.text));
 }
 
 // 表計算の縦のセルを貼ると、改行はブラウザが空白に変える。3桁区切りとして読めない空白は別の金額の境目とみなす。
@@ -964,6 +984,12 @@ function normalizeMoneyText(value) {
 
 function syncInputs(activeInput) {
   document.querySelectorAll("[data-path]").forEach(function(input) {
+    const invalid = invalidAmounts.get(input.dataset.path);
+    if (invalid) {
+      if (input !== activeInput) input.value = invalid.raw;
+      input.classList.add("invalid");
+      return;
+    }
     if (input === activeInput) return;
     const value = getByPath(input.dataset.path);
     if (input.tagName === "SELECT") {
@@ -1223,6 +1249,14 @@ function includeEventMonths(months, events) {
 }
 
 function renderAll() {
+  if (invalidAmounts.size) {
+    const warning = invalidAmounts.values().next().value.warning;
+    setValidation(warning);
+    for (const tab of ["corporate", "individual", "combined"]) {
+      document.getElementById(tab + "-result").innerHTML = placeholderHtml(warning);
+    }
+    return;
+  }
   renderCorporate();
   renderIndividual();
   renderCombined();
@@ -1435,11 +1469,13 @@ function updatePrintHeading() {
 }
 
 function printCurrent() {
+  if (invalidAmounts.size) return;
   updatePrintHeading();
   window.print();
 }
 
 function downloadXlsx() {
+  if (invalidAmounts.size) return;
   if (typeof XLSX === "undefined") {
     alert("xlsx出力ライブラリを読み込めませんでした。ネットワーク接続を確認してください。");
     return;
@@ -1483,6 +1519,9 @@ function clearAll() {
   state.individual.residentTaxByPeriod = [0, 0, 0, 0];
   state.individual.enterpriseTaxByPeriod = [0, 0];
   state.individual.consumptionTaxNational = 0;
+  invalidAmounts.clear();
+  document.getElementById("client-name").value = "";
+  updatePrintHeading();
   setValidation("");
   syncInputs();
   renderAll();

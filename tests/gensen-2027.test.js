@@ -5,9 +5,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const pageScripts = require("./page-scripts.cjs");
 
 const html = fs.readFileSync(path.resolve(__dirname, "..", "index.html"), "utf8");
-const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
+const scripts = pageScripts(html);
 
 function node() {
   const store = new Map();

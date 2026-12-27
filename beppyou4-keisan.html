@@ -641,7 +641,7 @@ svg {
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect height="14" rx="2" ry="2" width="14" x="8" y="8"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
           結果をコピー
         </button>
-        <button class="text-btn" type="button" onclick="window.print()">
+        <button class="text-btn" type="button" id="print-button" onclick="if (updateResults()) window.print()">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 14h12v8H6z"></path></svg>
           印刷
         </button>
@@ -651,6 +651,20 @@ svg {
   </aside>
 </main>
 
+<script>
+// 金額全体を検査してから区切りを外す。タブや異なる区切りで並ぶ複数の金額は結合しない。
+function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
+  const text = String(value ?? '').trim()
+    .replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!text && optional) return 0;
+  const match = text.match(/^[￥¥]?\p{Zs}*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+|\d{1,3}(?:[\p{Zs}]+\d{3})+))(\.\d+)?\p{Zs}*円?$/u);
+  if (!match || (fraction === 'reject' && match[2])) return NaN;
+  // 円未満を切り捨てる場合は、数値への変換で繰り上がらないよう整数部分だけを使う。
+  const integer = match[1].replace(/[,、\p{Zs}]/gu, '');
+  if (!Number.isSafeInteger(Number(integer))) return NaN;
+  return Number(fraction === 'keep' && match[2] ? integer + match[2] : integer);
+}
+</script>
 <script>
 const STORAGE_KEY = "beppyou4_savedSets";
 let storeReadBlocked = false;
@@ -763,32 +777,11 @@ function bindMoneyInput(input) {
   });
 }
 
-// 表計算の縦のセルを貼ると、改行はブラウザが空白に変える。3桁区切りとして読めない空白は別の金額の境目とみなす。
-function hasMultipleAmounts(text) {
-  if (/[\t\r\n]/.test(text.trim())) return true;
-  const parts = text.split(/\s+/).filter(function(part) { return /\d/.test(part); });
-  if (parts.length < 2) return false;
-  return /\d[，,]\d/.test(text) || !parts.every(function(part, i) {
-    if (i === 0) return /^\D*\d{1,3}[，、,]?$/.test(part);
-    return i === parts.length - 1 ? /^\d{3}\D*$/.test(part) : /^\d{3}[，、,]?$/.test(part);
-  });
-}
-
 function normalizeMoneyText(value, finalMode) {
-  let text = String(value || "").replace(/[０-９]/g, function(ch) {
-    return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
-  });
-  // セルの区切りを残し、複数の金額を無効入力として知らせる。
-  if (hasMultipleAmounts(text)) return text;
-  text = text.replace(/[，、,\s円]/g, "");
-  text = text.replace(/[－ー―−‐‑]/g, "-").replace(/[△▲]/g, "-");
-  // 小数点・括弧・途中のマイナス・英字は桁をつながず残し、無効入力として知らせる（黙って別の金額にしない）
-  if (!/^-?\d*$/.test(text)) return text;
-  const negative = text.charAt(0) === "-";
-  text = text.replace(/-/g, "");
-  if (!text) return negative && !finalMode ? "-" : "";
-  text = text.replace(/^0+(?=\d)/, "");
-  return negative ? "-" + text : text;
+  const text = String(value ?? "").trim().replace(/^[－ー―−‐‑△▲]\p{Zs}*/u, "-");
+  if (text === "-") return finalMode ? "" : "-";
+  const amount = parseAmount(text, { fraction: "reject" });
+  return Number.isFinite(amount) ? String(amount) : text;
 }
 
 function stripDecorations(value) {
@@ -801,7 +794,7 @@ function parseMoney(value) {
   const text = normalizeMoneyText(raw, true);
   if (!/^-?\d+$/.test(text)) return null;
   const num = Number(text);
-  return Number.isFinite(num) ? Math.trunc(num) : null;
+  return Number.isSafeInteger(num) ? num : null;
 }
 
 function formatInput(input) {
@@ -905,14 +898,19 @@ function renderInputNotice(text, invalid) {
 }
 
 function updateResults() {
+  setText("copy-status", "");
   const blankFields = [];
   const invalidFields = [];
   const data = collectData(blankFields, invalidFields);
   if (!data) {
-    // 無効欄の説明は保存・読込欄にも出るが、結果の数字が古いまま残るので結果のすぐ上にも出す
+    ["addition-total", "subtraction-total", "after-total", "r-current", "r-additions",
+      "r-subtractions", "r-tentative", "r-after", "r-total", "r-loss", "r-income", "income-amount"]
+      .forEach(id => setText(id, ""));
+    document.getElementById("print-button").disabled = true;
     renderInputNotice("無効な金額欄があります: " + invalidFields.join("、"), true);
     return false;
   }
+  document.getElementById("print-button").disabled = false;
   renderInputNotice(blankFields.length ? "空欄を0円として計算しました: " + blankFields.join("、") : "", false);
   const results = calculate(data);
   setText("addition-total", formatYen(results.additionTotal));
@@ -1108,8 +1106,12 @@ function ensureEmptyRows() {
 }
 
 function copyResult() {
+  setText("copy-status", "");
   const data = collectData();
-  if (!data) return;
+  if (!data) {
+    setText("copy-status", "コピーしていません。無効な金額欄を直してください。");
+    return;
+  }
   const r = calculate(data);
   const lines = [
     "別表4 所得金額計算",

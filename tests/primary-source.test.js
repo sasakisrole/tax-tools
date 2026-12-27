@@ -20,6 +20,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const pageScripts = require("./page-scripts.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -76,7 +77,7 @@ function open(fileName) {
   };
   context.window = context;
   vm.createContext(context);
-  for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(match[1], context);
+  for (const source of pageScripts(html)) vm.runInContext(source, context);
   const $ = document.getElementById;
   return {
     html, $,

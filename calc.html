@@ -463,6 +463,7 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
     if (state.error) state = newCalcState();
     if (state.fresh) { state.entry = '0.'; state.fresh = false; }
     else if (state.entry.indexOf('.') < 0) { state.entry += '.'; }
+    setDetail('');
     render();
   }
   function backspace(){
@@ -505,6 +506,7 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
   }
   function percent(){
     if (state.error) return;
+    setDetail('');
     var b = current();
     var p = percentValue(state.acc === null ? 0 : state.acc, state.op, b);
     if (state.acc !== null && state.op) {
@@ -738,6 +740,12 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
     setOut('d-diff-out', lines);
     addHistory(dateLine(a) + ' 〜 ' + dateLine(b) + ' の日数', abs);
   }
+  ['d-base', 'd-days'].forEach(function(id){
+    $(id).addEventListener('input', function(){ $('d-add-out').textContent = ''; });
+  });
+  ['d-from', 'd-to'].forEach(function(id){
+    $(id).addEventListener('input', function(){ $('d-diff-out').textContent = ''; });
+  });
   $('d-add-btn').addEventListener('click', calcAdd);
   $('d-diff-btn').addEventListener('click', calcDiff);
   $('d-days').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); calcAdd(); } });

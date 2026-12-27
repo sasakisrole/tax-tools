@@ -209,7 +209,7 @@ test("サービスワーカーは calc.html だけを対象に登録する", () 
   }
 });
 
-function runCalculator(keys, action) {
+function loadCalculator() {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
@@ -225,6 +225,11 @@ function runCalculator(keys, action) {
   const storage = new Map();
   const localStorage = { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) };
   vm.runInNewContext(inlineScripts(calcHtml).join("\n"), { document, localStorage, navigator: {} });
+  return { document, element, storage };
+}
+
+function runCalculator(keys, action) {
+  const { document, element, storage } = loadCalculator();
   for (const key of keys) document.keydown({ key, preventDefault() {} });
   element(".keys").click({ target: { closest: () => ({ dataset: { act: action } }) } });
   return {
@@ -246,4 +251,28 @@ test("電卓は右辺を消して0で割ると税務ボタンでもエラーを�
   const result = runCalculator(keys, "withholding");
   assert.equal(result.main, "エラー");
   assert.deepEqual(result, runCalculator([...keys, "="], "withholding"));
+});
+
+test("電卓の日付や日数を変えると対応する結果だけが消える", () => {
+  const { element } = loadCalculator();
+  for (const id of ["d-base", "d-days", "d-from", "d-to"]) {
+    element("d-add-out").textContent = "前回の日付";
+    element("d-diff-out").textContent = "前回の日数";
+    element(id).input();
+    const add = id === "d-base" || id === "d-days";
+    assert.equal(element("d-add-out").textContent, add ? "" : "前回の日付");
+    assert.equal(element("d-diff-out").textContent, add ? "前回の日数" : "");
+  }
+});
+
+test("電卓は税込計算の後に％や小数点を押すと前の税額を消す", () => {
+  for (const next of ["percent", "dot"]) {
+    const { document, element } = loadCalculator();
+    const press = (act) => element(".keys").click({ target: { closest: () => ({ dataset: { act } }) } });
+    for (const key of "100") document.keydown({ key, preventDefault() {} });
+    press("addTax");
+    assert.match(element("detail").textContent, /消費税 10円/);
+    press(next);
+    assert.equal(element("detail").textContent, "", next);
+  }
 });

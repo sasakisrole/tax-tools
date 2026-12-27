@@ -795,6 +795,7 @@ footer {
 <details class="changelog">
 <summary>更新履歴（サイト）</summary>
 <ul>
+<li>v2.6.2 (2026-12-27) 金額の読み取り、壁一覧とふるさと納税の条件変更後の表示と印刷、役員報酬からの年分の取り込みを修正</li>
 <li>v2.6.1 (2026-12-27) ふるさと納税で役員報酬から住民税所得割額が0円のデータを取り込むと前回の金額が残る不具合を修正</li>
 <li>v2.6.0 (2026-12-23) 壁一覧・ふるさと納税・マネーフローの金額を公表資料と照合して訂正。壁一覧・ふるさと納税の印刷が白紙になる不具合を修正</li>
 <li>v2.5.0 (2026-11-23) 納税予測カレンダーを正式版へ移動（トップページから開けます）</li>
@@ -860,12 +861,12 @@ footer {
 <div class="form-group">
 <label for="annual-income">パート・アルバイトの年収（給与収入）</label>
 <div class="input-suffix" data-suffix="万円">
-<input id="annual-income" inputmode="numeric" onkeydown="if(event.key==='Enter')calcWalls()" placeholder="例: 120" type="text"/>
+<input id="annual-income" oninput="clearWallResult()" inputmode="numeric" onkeydown="if(event.key==='Enter')calcWalls()" placeholder="例: 120" type="text"/>
 </div>
 </div>
 <div class="form-group">
 <label for="employer-size">勤務先の従業員数</label>
-<select id="employer-size">
+<select id="employer-size" onchange="clearWallResult()">
 <option value="large">51人以上（社保適用拡大の対象）</option>
 <option selected="" value="small">50人以下</option>
 </select>
@@ -931,7 +932,7 @@ footer {
     ※ 社会保険の壁は健康保険組合・協会けんぽの運用により判定が異なる場合があります。<br/>
     ※ 住民税の非課税基準は自治体により異なります（大阪市の場合で表示）。
   </div>
-<div class="page-changelog">更新: v1.3.0 (2026-12-23) 壁の金額を成立した税制・現在の社会保険の要件に合わせて全面的に訂正（令和7年分：住民税110万・所得税160万・配偶者特別控除の満額160万、令和8年分：住民税119万・満額169万・終了207万、106万の壁の廃止） | v1.2.0 (2026-04-01) 壁マップ（数直線チャート）追加・印刷対応 | v1.1.0 (2026-04-01) 令和8年分データ追加・年度切替・印刷機能 | v1.0.0 (2026-04-01) 初版作成</div>
+<div class="page-changelog">更新: v1.3.1 (2026-12-27) 年収の読み取りと条件変更後の表示・印刷を修正 | v1.3.0 (2026-12-23) 壁の金額を成立した税制・現在の社会保険の要件に合わせて全面的に訂正（令和7年分：住民税110万・所得税160万・配偶者特別控除の満額160万、令和8年分：住民税119万・満額169万・終了207万、106万の壁の廃止） | v1.2.0 (2026-04-01) 壁マップ（数直線チャート）追加・印刷対応 | v1.1.0 (2026-04-01) 令和8年分データ追加・年度切替・印刷機能 | v1.0.0 (2026-04-01) 初版作成</div>
 </div>
 <!-- ===== 印刷用壁一覧資料（通常時は非表示） ===== -->
 <div id="wall-print-area" style="display:none;"></div>
@@ -958,11 +959,11 @@ footer {
 </details>
 <div class="form-group">
 <label>クライアント名（印刷資料用・任意）</label>
-<input id="furusato-client" placeholder="例: 山田太郎 様" type="text"/>
+<input id="furusato-client" oninput="clearFurusatoResult()" placeholder="例: 山田太郎 様" type="text"/>
 </div>
 <div class="form-group">
 <label>対象年分</label>
-<select id="furusato-year">
+<select id="furusato-year" onchange="clearFurusatoResult()">
 <option selected="" value="R8">令和8年分（2026年）</option>
 <option value="R7">令和7年分（2025年）</option>
 <option value="R6">令和6年分（2024年）</option>
@@ -978,21 +979,21 @@ footer {
 <div class="form-group">
 <label>総所得金額等（年額）</label>
 <div class="input-prefix">
-<input id="furusato-income" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 6000000" type="text"/>
+<input id="furusato-income" oninput="clearFurusatoResult()" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 6000000" type="text"/>
 </div>
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 給与所得・事業所得・不動産所得等の合計</span>
 </div>
 <div class="form-group">
 <label>所得控除合計額</label>
 <div class="input-prefix">
-<input id="furusato-deduction" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 1500000" type="text"/>
+<input id="furusato-deduction" oninput="clearFurusatoResult()" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 1500000" type="text"/>
 </div>
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 社保・扶養・基礎控除等の合計（確定申告書 or 源泉徴収票の所得控除額）</span>
 </div>
 <div class="form-group">
 <label>住民税所得割額（任意・入力すると精度が上がります）</label>
 <div class="input-prefix">
-<input id="furusato-jumin-shotokuwari" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 280000" type="text"/>
+<input id="furusato-jumin-shotokuwari" oninput="clearFurusatoResult()" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 280000" type="text"/>
 </div>
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 特別徴収税額決定通知書の「所得割」欄 or 役員報酬シミュレーションから自動取込</span>
 </div>
@@ -1007,7 +1008,7 @@ footer {
     ※ 生命保険料控除等の住民税固有の控除差は未反映のため、概算との誤差が数千〜数万円生じる場合があります<br/>
     ※ 令和9年分の寄附からは、住民税の特例分の控除に193万円の上限が加わります（この画面は令和8年分までに対応）
   </p>
-<div class="page-changelog">更新: v1.7.1 (2026-12-27) 住民税所得割額の0円を取込・計算に反映 | v1.7.0 (2026-12-23) 令和7年分・令和8年分の基礎控除の差を所得に応じた額に訂正（以前は令和7年分を一律5万円、令和8年分を一律61万円で計算） | v1.6.1 (2026-04-09) タブ切替が動作しないバグを修正 | v1.6.0 (2026-04-07) 住民税所得割概算を基礎控除差で自動補正 | v1.5.0 (2026-04-07) R8+概算時の住民税基礎控除差警告 | v1.4.0 (2026-04-07) 令和8年分を年度選択に追加（R8デフォルト） | v1.3.0 (2026-04-07) 住民税所得割額の直接入力対応・役員報酬連携時は実額自動セット | v1.2.0 (2026-04-07) 役員報酬シミュレーションへのリンク追加 | v1.1.0 (2026-04-07) 役員報酬シミュレーションとlocalStorage連携 | v1.0.0 (2026-03-27) 初版作成（index.htmlから移動: 2026-04-01）</div>
+<div class="page-changelog">更新: v1.7.2 (2026-12-27) 金額の読み取り、役員報酬からの年分の取り込み、入力変更後の表示・印刷を修正 | v1.7.1 (2026-12-27) 住民税所得割額の0円を取込・計算に反映 | v1.7.0 (2026-12-23) 令和7年分・令和8年分の基礎控除の差を所得に応じた額に訂正（以前は令和7年分を一律5万円、令和8年分を一律61万円で計算） | v1.6.1 (2026-04-09) タブ切替が動作しないバグを修正 | v1.6.0 (2026-04-07) 住民税所得割概算を基礎控除差で自動補正 | v1.5.0 (2026-04-07) R8+概算時の住民税基礎控除差警告 | v1.4.0 (2026-04-07) 令和8年分を年度選択に追加（R8デフォルト） | v1.3.0 (2026-04-07) 住民税所得割額の直接入力対応・役員報酬連携時は実額自動セット | v1.2.0 (2026-04-07) 役員報酬シミュレーションへのリンク追加 | v1.1.0 (2026-04-07) 役員報酬シミュレーションとlocalStorage連携 | v1.0.0 (2026-03-27) 初版作成（index.htmlから移動: 2026-04-01）</div>
 </div>
 <!-- ===== 印刷用ふるさと納税資料（通常時は非表示） ===== -->
 <div id="furusato-print-area" style="display:none;"></div>
@@ -1071,9 +1072,23 @@ footer {
       </div>
 </div>
 </div>
-<div class="page-changelog">更新: v1.1.0 (2026-12-23) 会社負担の社会保険料を法人の所得から引くよう訂正。基礎控除・給与所得控除・住民税・報酬0円のときの社会保険料を訂正 | v1.0.0 (2026-04-02) 初版作成</div>
+<div class="page-changelog">更新: v1.1.1 (2026-12-27) 金額の読み取り処理を共通化 | v1.1.0 (2026-12-23) 会社負担の社会保険料を法人の所得から引くよう訂正。基礎控除・給与所得控除・住民税・報酬0円のときの社会保険料を訂正 | v1.0.0 (2026-04-02) 初版作成</div>
 </div>
 </div>
+<script>
+// 金額全体を検査してから区切りを外す。タブや異なる区切りで並ぶ複数の金額は結合しない。
+function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
+  const text = String(value ?? '').trim()
+    .replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!text && optional) return 0;
+  const match = text.match(/^[￥¥]?\p{Zs}*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+|\d{1,3}(?:[\p{Zs}]+\d{3})+))(\.\d+)?\p{Zs}*円?$/u);
+  if (!match || (fraction === 'reject' && match[2])) return NaN;
+  // 円未満を切り捨てる場合は、数値への変換で繰り上がらないよう整数部分だけを使う。
+  const integer = match[1].replace(/[,、\p{Zs}]/gu, '');
+  if (!Number.isSafeInteger(Number(integer))) return NaN;
+  return Number(fraction === 'keep' && match[2] ? integer + match[2] : integer);
+}
+</script>
 <script src="https://www.gstatic.com/charts/loader.js"></script>
 <script>
 google.charts.load('current', { packages: ['sankey', 'corechart'] });
@@ -1229,9 +1244,15 @@ function calcMoneyFlow(revenueMan, salaryMan, expensesMan) {
 }
 
 function updateMoneyFlow() {
-  var revenue = parseInt(document.getElementById('mf-revenue').value);
-  var salary = parseInt(document.getElementById('mf-salary').value);
-  var expenses = parseInt(document.getElementById('mf-expenses').value);
+  var revenue = parseAmount(document.getElementById('mf-revenue').value);
+  var salary = parseAmount(document.getElementById('mf-salary').value);
+  var expenses = parseAmount(document.getElementById('mf-expenses').value);
+
+  if (![revenue, salary, expenses].every(Number.isFinite)) {
+    document.getElementById('mf-chart').innerHTML = '';
+    document.getElementById('mf-summary').textContent = '金額を正しく入力してください。';
+    return;
+  }
 
   // スライダー値を表示
   document.getElementById('mf-revenue-val').textContent = revenue.toLocaleString() + '万円';
@@ -1362,15 +1383,21 @@ function updateMoneyFlow() {
       </div>
 </div>
 </div>
-<div class="page-changelog">更新: v1.0.0 (2026-04-02) 初版作成</div>
+<div class="page-changelog">更新: v1.0.1 (2026-12-27) 金額の読み取り処理を共通化 | v1.0.0 (2026-04-02) 初版作成</div>
 </div>
 </div>
 <script>
 // ===== 損益分岐点シミュレーター =====
 function updateBreakeven() {
-  var revenue = parseInt(document.getElementById('be-revenue').value);
-  var variable = parseInt(document.getElementById('be-variable').value);
-  var fixed = parseInt(document.getElementById('be-fixed').value);
+  var revenue = parseAmount(document.getElementById('be-revenue').value);
+  var variable = parseAmount(document.getElementById('be-variable').value);
+  var fixed = parseAmount(document.getElementById('be-fixed').value);
+
+  if (![revenue, variable, fixed].every(Number.isFinite)) {
+    document.getElementById('be-chart').innerHTML = '';
+    document.getElementById('be-summary').textContent = '金額を正しく入力してください。';
+    return;
+  }
 
   document.getElementById('be-revenue-val').textContent = revenue.toLocaleString() + '万円';
   document.getElementById('be-variable-val').textContent = variable.toLocaleString() + '万円';
@@ -1521,7 +1548,7 @@ function updateBreakeven() {
 </div>
 <div class="form-group">
 <label for="pt-wage">時給</label>
-<div class="input-suffix" data-suffix="円"><input id="pt-wage" min="0" oninput="calcParttime()" step="1" type="number" value="1200"/></div>
+<div class="input-suffix" data-suffix="円"><input id="pt-wage" oninput="calcParttime()" type="text" inputmode="numeric" value="1200"/></div>
 <div class="pt-help">最低賃金の対象となる賃金は、毎月支払われる基本的な賃金です。入力する時給は、次の除外賃金を除いた後の額です。
 <ol>
 <li>臨時に支払われる賃金</li>
@@ -1553,7 +1580,7 @@ function updateBreakeven() {
 <h3 class="pt-section-title">平均賃金（任意）</h3>
 <div class="form-group">
 <label for="pt-avg-total">直近3か月の賃金総額</label>
-<div class="input-suffix" data-suffix="円"><input id="pt-avg-total" min="0" oninput="calcParttime()" step="1" type="number"/></div>
+<div class="input-suffix" data-suffix="円"><input id="pt-avg-total" oninput="calcParttime()" type="text" inputmode="numeric"/></div>
 </div>
 <div class="form-group">
 <label for="pt-avg-caldays">その期間の総日数（暦日）</label>
@@ -1567,7 +1594,7 @@ function updateBreakeven() {
 <h3 class="pt-section-title">最低賃金の手入力（フォールバック）</h3>
 <div class="form-group">
 <label for="pt-mw-manual">最低賃金額（手入力）</label>
-<div class="input-suffix" data-suffix="円"><input id="pt-mw-manual" min="1" oninput="calcParttime()" step="1" type="number"/></div>
+<div class="input-suffix" data-suffix="円"><input id="pt-mw-manual" oninput="calcParttime()" type="text" inputmode="numeric"/></div>
 <p class="pt-help">入力がある場合は、収録済みの都道府県別データより常に優先します。</p>
 </div>
 </div>
@@ -1590,7 +1617,7 @@ function updateBreakeven() {
 </div>
 </div>
 </div>
-<div class="page-changelog">更新: v1.1.0 (2026-10-01) 令和8年度の地域別最低賃金（47都道府県・発効日別）を収録 | v1.0.0 (2026-08-25) 初版作成</div>
+<div class="page-changelog">更新: v1.1.1 (2026-12-27) 時給・賃金総額・最低賃金の全角数字や桁区切りに対応 | v1.1.0 (2026-10-01) 令和8年度の地域別最低賃金（47都道府県・発効日別）を収録 | v1.0.0 (2026-08-25) 初版作成</div>
 </div>
 </div>
 <script>
@@ -1834,7 +1861,7 @@ function calcParttimeLeave() {
 
 function calcParttimeWage() {
   var heading = '<h3>C. 有給1日あたりの賃金</h3>';
-  var wage = ptNumber('pt-wage');
+  var wage = parseAmount(document.getElementById('pt-wage').value, { fraction: 'keep' });
   var dailyHours = ptNumber('pt-dailyhours');
   if (!Number.isFinite(wage) || !Number.isFinite(dailyHours) || wage < 0 || dailyHours < 0) {
     ptSetResult('pt-result-c', 'warn', heading + '<p class="pt-status-warn">時給と1日の所定労働時間を0以上で入力してください。</p>');
@@ -1849,7 +1876,7 @@ function calcParttimeWage() {
   } else if (entered < 3) {
     html += '<p class="pt-status-warn">平均賃金は3項目をすべて入力すると計算できます。</p>';
   } else {
-    var total = ptNumber('pt-avg-total');
+    var total = parseAmount(document.getElementById('pt-avg-total').value, { fraction: 'keep' });
     var calDays = ptNumber('pt-avg-caldays');
     var workDays = ptNumber('pt-avg-workdays');
     if (!Number.isFinite(total) || !Number.isFinite(calDays) || !Number.isFinite(workDays) || total < 0 || calDays <= 0 || workDays <= 0) {
@@ -1883,7 +1910,7 @@ function ptEraYear(year) {
 function calcParttimeMinimumWage() {
   var heading = '<h3>D. 最低賃金の下回り判定</h3>';
   var pref = document.getElementById('pt-pref').value;
-  var wage = ptNumber('pt-wage');
+  var wage = parseAmount(document.getElementById('pt-wage').value, { fraction: 'keep' });
   var weekHours = ptNumber('pt-weekhours');
   var effective = ptEffectiveDate();
   if (!effective) {
@@ -1896,7 +1923,7 @@ function calcParttimeMinimumWage() {
   }
   var effectiveText = ptDateText(effective);
   var manualValue = document.getElementById('pt-mw-manual').value;
-  var manual = manualValue === '' ? NaN : Number(manualValue);
+  var manual = parseAmount(manualValue, { fraction: 'keep' });
   var applied = null;
   var sourceText = '';
   if (manualValue !== '') {
@@ -2238,17 +2265,21 @@ function updateWallNote() {
   } else {
     noteEl.innerHTML = '※ 令和7年分（2025年分）の税制で計算しています。基礎控除95万円（合計所得132万円以下の場合）・給与所得控除最低65万円。<br>※ 社会保険の壁は健康保険組合・協会けんぽの運用により判定が異なる場合があります。<br>※ 住民税の非課税基準は自治体により異なります（大阪市の場合で表示）。';
   }
-  // Re-calculate if result is visible
-  if (document.getElementById('wall-result').style.display !== 'none') calcWalls();
+  clearWallResult();
+  document.getElementById('wall-ref').style.display = 'none';
 }
 
-function parseAmount(str) {
-  return parseFloat(str.replace(/[,、]/g, ''));
+function clearWallResult() {
+  window._wallData = null;
+  document.getElementById('wall-result').style.display = 'none';
+  document.getElementById('wall-print-btn').style.display = 'none';
+  document.getElementById('wall-print-area').innerHTML = '';
+  document.getElementById('wall-print-area').style.display = 'none';
 }
 
 function calcWalls() {
-  var input = document.getElementById('annual-income').value.trim();
-  var income = parseAmount(input);
+  clearWallResult();
+  var income = parseAmount(document.getElementById('annual-income').value, { fraction: 'keep' });
   if (isNaN(income) || income < 0) {
     alert('年収を正しく入力してください');
     return;
@@ -2256,6 +2287,7 @@ function calcWalls() {
 
   var walls = getWalls();
   var employerSize = document.getElementById('employer-size').value;
+  window._wallData = { walls, employerSize, income };
   var resultDiv = document.getElementById('wall-result');
   resultDiv.style.display = 'block';
   document.getElementById('wall-print-btn').style.display = 'block';
@@ -2287,7 +2319,6 @@ function calcWalls() {
 
 // ===== 数値フォーマット =====
 function fmt(n) { return Math.floor(n).toLocaleString('ja-JP'); }
-function parseNum(str) { return parseFloat(String(str).replace(/[,、￥¥\s]/g, '')) || 0; }
 
 function renderWallSection(containerId, walls, income, employerSize) {
   const container = document.getElementById(containerId);
@@ -2473,9 +2504,8 @@ function renderWallMap(walls, income, employerSize) {
 
 // ===== 壁一覧 印刷 =====
 function printWalls() {
-  var walls = getWalls();
-  var employerSize = document.getElementById('employer-size').value;
-  var income = parseAmount(document.getElementById('annual-income').value.trim());
+  if (!window._wallData) return;
+  var { walls, employerSize, income } = window._wallData;
   var today = new Date();
   var dateStr = today.getFullYear() + '年' + (today.getMonth() + 1) + '月' + today.getDate() + '日';
 
@@ -2489,33 +2519,29 @@ function printWalls() {
   html += '<h1 style="text-align:center; font-size:1.3rem; border-bottom:2px solid var(--heading); padding-bottom:10px; color:var(--heading);">年収の壁 一覧表</h1>';
   html += '<div style="text-align:right; font-size:0.85rem; color:var(--text-muted); margin:10px 0;">' + dateStr + ' 作成</div>';
   html += '<p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:6px;"><strong>対象年分:</strong> ' + walls.label + '</p>';
-  if (!isNaN(income) && income > 0) {
-    html += '<p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:16px;"><strong>判定対象年収:</strong> ' + income + ' 万円</p>';
-  }
+  html += '<p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:16px;"><strong>判定対象年収:</strong> ' + income + ' 万円</p>';
 
   // 壁マップ（数直線図）
   var allWalls = [].concat(walls.tax, walls.insurance, walls.spouse)
     .filter(function(w) { return !w.condition || w.condition === employerSize; })
     .sort(function(a, b) { return a.amount - b.amount; });
-  var maxAmt = Math.max(allWalls[allWalls.length - 1].amount, isNaN(income) ? 0 : income) * 1.1;
+  var maxAmt = Math.max(allWalls[allWalls.length - 1].amount, income) * 1.1;
 
   html += '<div style="margin:20px 0 24px; padding:16px; background:var(--surface-soft); border:1px solid var(--border); border-radius:8px;">';
   html += '<div style="font-size:0.82rem; font-weight:600; color:var(--heading); margin-bottom:10px;">壁マップ</div>';
   html += '<div style="position:relative; height:68px; margin:0 10px;">';
   html += '<div style="position:absolute; top:24px; left:0; right:0; height:4px; background:var(--border); border-radius:2px;"></div>';
 
-  if (!isNaN(income) && income > 0) {
-    var incPct = Math.min((income / maxAmt) * 100, 100);
-    html += '<div style="position:absolute; top:24px; left:0; width:' + incPct + '%; height:4px; background:var(--accent); border-radius:2px;"></div>';
-    html += '<div style="position:absolute; top:-6px; left:' + incPct + '%; transform:translateX(-50%); text-align:center; z-index:10;">';
-    html += '<div style="font-size:0.6rem; font-weight:700; color:var(--on-action); background:var(--action-bg); padding:1px 5px; border-radius:3px;">' + income + '万</div>';
-    html += '<div style="width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:8px solid var(--action-bg); margin:0 auto;"></div></div>';
-  }
+  var incPct = Math.min((income / maxAmt) * 100, 100);
+  html += '<div style="position:absolute; top:24px; left:0; width:' + incPct + '%; height:4px; background:var(--accent); border-radius:2px;"></div>';
+  html += '<div style="position:absolute; top:-6px; left:' + incPct + '%; transform:translateX(-50%); text-align:center; z-index:10;">';
+  html += '<div style="font-size:0.6rem; font-weight:700; color:var(--on-action); background:var(--action-bg); padding:1px 5px; border-radius:3px;">' + income + '万</div>';
+  html += '<div style="width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:8px solid var(--action-bg); margin:0 auto;"></div></div>';
 
   allWalls.forEach(function(w, i) {
     var pct = (w.amount / maxAmt) * 100;
-    var exceeded = !isNaN(income) && income > 0 && wallExceeded(w, income);
-    var approaching = !exceeded && !isNaN(income) && income > 0 && (w.amount - income) <= 5;
+    var exceeded = wallExceeded(w, income);
+    var approaching = !exceeded && (w.amount - income) <= 5;
     var dotCol = exceeded ? 'var(--danger)' : approaching ? 'var(--warning)' : 'var(--success)';
     html += '<div style="position:absolute; top:4px; left:' + pct + '%; transform:translateX(-50%); text-align:center;">';
     html += '<div style="width:2px; height:14px; background:' + dotCol + '; margin:0 auto 1px; border-radius:1px;"></div>';
@@ -2529,28 +2555,24 @@ function printWalls() {
     html += '<h2 style="font-size:1rem; color:var(--heading); margin:20px 0 8px; border-bottom:1px solid var(--border); padding-bottom:4px;">' + section.title + '</h2>';
     html += '<table style="width:100%; border-collapse:collapse; font-size:0.85rem; margin-bottom:12px;">';
     html += '<tr style="background:var(--surface-blue);"><th style="text-align:left; padding:8px; border:1px solid var(--border); width:15%;">金額</th><th style="text-align:left; padding:8px; border:1px solid var(--border); width:20%;">壁の名称</th><th style="text-align:left; padding:8px; border:1px solid var(--border);">内容</th>';
-    if (!isNaN(income) && income > 0) html += '<th style="text-align:center; padding:8px; border:1px solid var(--border); width:12%;">判定</th>';
+    html += '<th style="text-align:center; padding:8px; border:1px solid var(--border); width:12%;">判定</th>';
     html += '</tr>';
 
     section.items.forEach(function(w) {
       if (w.condition && w.condition !== employerSize) return;
-      var exceeded = !isNaN(income) && income > 0 && wallExceeded(w, income);
+      var exceeded = wallExceeded(w, income);
       var statusText = '';
       var statusBg = '';
-      if (!isNaN(income) && income > 0) {
-        if (exceeded) { statusText = '超過'; statusBg = 'var(--danger-bg)'; }
-        else if (w.amount - income <= 5) { statusText = '注意'; statusBg = 'var(--warning-bg)'; }
-        else { statusText = 'OK'; statusBg = 'var(--success-bg)'; }
-      }
+      if (exceeded) { statusText = '超過'; statusBg = 'var(--danger-bg)'; }
+      else if (w.amount - income <= 5) { statusText = '注意'; statusBg = 'var(--warning-bg)'; }
+      else { statusText = 'OK'; statusBg = 'var(--success-bg)'; }
       html += '<tr>';
       html += '<td style="padding:6px 8px; border:1px solid var(--border); font-weight:600; white-space:nowrap;">' + w.amount + '万円</td>';
       html += '<td style="padding:6px 8px; border:1px solid var(--border); font-weight:600;">' + w.name + '</td>';
       html += '<td style="padding:6px 8px; border:1px solid var(--border); font-size:0.8rem;">' + w.detail;
       if (w.note) html += '<br><span style="color:var(--text-muted); font-size:0.75rem;">' + w.note + '</span>';
       html += '</td>';
-      if (!isNaN(income) && income > 0) {
-        html += '<td style="padding:6px 8px; border:1px solid var(--border); text-align:center; font-weight:600; background:' + statusBg + ';">' + statusText + '</td>';
-      }
+      html += '<td style="padding:6px 8px; border:1px solid var(--border); text-align:center; font-weight:600; background:' + statusBg + ';">' + statusText + '</td>';
       html += '</tr>';
     });
     html += '</table>';
@@ -2586,9 +2608,13 @@ function clearFurusatoResult() {
   window._furusatoData = null;
   document.getElementById('furusato-result').style.display = 'none';
   document.getElementById('furusato-print-btn').style.display = 'none';
+  document.getElementById('furusato-print-area').innerHTML = '';
+  document.getElementById('furusato-print-area').style.display = 'none';
+  document.getElementById('furusato-result').innerHTML = '';
 }
 
 function importFromYakuin() {
+  clearFurusatoResult();
   var msg = document.getElementById('furusato-import-msg');
   try {
     var raw = localStorage.getItem('yakuin_furusato');
@@ -2599,11 +2625,14 @@ function importFromYakuin() {
       return;
     }
     var d = JSON.parse(raw);
+    if (d.year != null) {
+      if (!['R6', 'R7', 'R8'].includes(d.year)) throw new Error('対象外の年分です');
+      document.getElementById('furusato-year').value = d.year;
+    }
     document.getElementById('furusato-income').value = d.kyuyoShotoku;
     document.getElementById('furusato-deduction').value = d.shotokuKojo;
     if (d.juminShotokuWari != null) document.getElementById('furusato-jumin-shotokuwari').value = d.juminShotokuWari;
-    clearFurusatoResult();
-    if (d.clientName) document.getElementById('furusato-client').value = d.clientName;
+    document.getElementById('furusato-client').value = d.clientName || '';
     msg.style.display = 'block';
     msg.style.color = 'var(--accent)';
     var label = d.clientName ? d.clientName + '　' : '';
@@ -2650,12 +2679,12 @@ function residentKisoKojo(shotoku) {
 
 function calcFurusato() {
   clearFurusatoResult();
-  var income = parseNum(document.getElementById('furusato-income').value);
-  var deduction = parseNum(document.getElementById('furusato-deduction').value);
+  var income = parseAmount(document.getElementById('furusato-income').value);
+  var deduction = parseAmount(document.getElementById('furusato-deduction').value);
   var yearKey = document.getElementById('furusato-year').value;
 
-  if (income <= 0) { alert('総所得金額等を入力してください'); return; }
-  if (deduction <= 0) { alert('所得控除合計額を入力してください'); return; }
+  if (!(income > 0)) { alert('総所得金額等を入力してください'); return; }
+  if (!(deduction > 0)) { alert('所得控除合計額を入力してください'); return; }
 
   // 課税所得（1,000円未満切捨て）
   var taxableIncome = Math.max(Math.floor((income - deduction) / 1000) * 1000, 0);
@@ -2682,14 +2711,11 @@ function calcFurusato() {
   var juuminInputRaw = String(document.getElementById('furusato-jumin-shotokuwari').value).trim();
   var juuminTaxBase, juuminMode;
   if (juuminInputRaw !== '') {
-    // 読み取れない文字列を明示的な0円と混同しない。
-    var amount = juuminInputRaw.replace(/[０-９，．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-      .replace(/^[￥¥]\s*/, '').replace(/\s*円$/, '');
-    if (!/^(?:\d+|\d{1,3}(?:[,、]\d{3})+)(?:\.\d+)?$/.test(amount)) {
+    juuminTaxBase = parseAmount(juuminInputRaw);
+    if (!Number.isFinite(juuminTaxBase) || juuminTaxBase < 0) {
       alert('住民税所得割額を数字で入力してください');
       return;
     }
-    juuminTaxBase = parseNum(amount);
     juuminMode = 'exact'; // 実額入力
   } else {
     // 所得税と住民税の基礎控除差を補正して住民税課税所得を推計

@@ -3,9 +3,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const pageScripts = require("./page-scripts.cjs");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "nozei-calendar.html"), "utf8");
-const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
+const scripts = pageScripts(html);
 assert.ok(scripts.length, "インラインスクリプトがある");
 
 function element(tagName = "", dataPath = "", classes = []) {
@@ -58,6 +59,17 @@ function loadPage() {
 
   return {
     api: context.nozeiTestApi,
+    client: document.getElementById("client-name"),
+    heading: () => document.getElementById("print-heading").textContent,
+    fileName: () => context.makeFileName(),
+    clear() {
+      context.confirm = () => true;
+      context.clearAll();
+    },
+    print(callback) {
+      context.print = callback;
+      context.printCurrent();
+    },
     input: inputs.find((input) => input.dataset.path === "corporate.prevYear.corpTax"),
     warning: () => document.getElementById("validation-message").textContent,
     result: (tab) => document.getElementById(tab + "-result").innerHTML
@@ -291,5 +303,47 @@ test("法人・統合の月合計は半円を含む明細の表示額の和に�
       const total = body.match(/class="total-cell">([\d,]+)円/)[1];
       assert.equal(Number(total.replaceAll(",", "")), sum, tab + " " + month);
     }
+  }
+});
+
+test("納税カレンダーは不正な貼り付けを修正するまで結果と印刷を止める", () => {
+  const page = loadPage();
+  let prints = 0;
+  for (const value of ["12abc3", "1,00", "500円500", "9".repeat(400)]) {
+    page.input.value = value;
+    page.input.dispatch("input");
+    page.input.dispatch("blur");
+    assertInvalid(page, value, /金額/);
+    assert.doesNotMatch(page.result("combined"), /<table/);
+    page.print(() => prints++);
+    assert.equal(prints, 0);
+  }
+  page.input.value = "￥１　500 ０００円";
+  page.input.dispatch("input");
+  assert.equal(page.api.state.corporate.prevYear.corpTax, 1500000);
+  assert.equal(page.warning(), "");
+  assert.match(page.result("combined"), /<table/);
+  page.print(() => prints++);
+  assert.equal(prints, 1);
+});
+
+test("全クリアで宛名も消え、印刷見出しとExcelファイル名に残らない", () => {
+  const page = loadPage();
+  page.client.value = "見本商店";
+  page.client.dispatch("input");
+  assert.match(page.heading() + page.fileName(), /見本商店.*見本商店/);
+  page.clear();
+  page.input.value = "1000000";
+  page.input.dispatch("input");
+  assert.equal(page.client.value, "");
+  assert.doesNotMatch(page.heading() + page.fileName(), /見本商店/);
+});
+
+test("納税カレンダーは単位付きの2つの金額をつなげて読まない", () => {
+  const page = loadPage();
+  for (const value of ["１，２００円、３，４００円", "８００ 円　５００ 円"]) {
+    page.input.value = value;
+    page.input.dispatch("input");
+    assertInvalid(page, value, /金額/);
   }
 });
