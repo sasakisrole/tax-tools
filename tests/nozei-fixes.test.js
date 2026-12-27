@@ -243,3 +243,53 @@ test("REQ-7 予定納税・中間の国税は100円未満を切り捨て、要�
   page.api.setState({ corporate: { fiscalMonth: 3, prevYear: { corpTax: 200001 } } });
   assert.deepEqual(amountsOf(page.api.calculateCorporate().events, "corpTax", "中間"), [100000]);
 });
+
+test("納税カレンダーは表計算から貼った複数の金額を拒否し、桁区切りは読む", () => {
+  const page = loadPage();
+  for (const value of ["12\t345", "１，２００円\t３，４００円", "800,000 100,000", "800000 100000", "800,000 500"]) {
+    page.input.value = value;
+    page.input.dispatch("input");
+    page.input.dispatch("change");
+    assertInvalid(page, value, /金額/);
+  }
+  for (const value of ["１ ２３４　５６７ ８９０円", "１，２３４，５６７，８９０ 円"]) {
+    page.input.value = value;
+    page.input.dispatch("input");
+    assert.equal(page.api.state.corporate.prevYear.corpTax, 1234567890);
+    assert.equal(page.warning(), "");
+    assert.ok(!page.input.classList.contains("invalid"));
+  }
+});
+
+test("納税カレンダーは会計の負数表記を正の金額にしない", () => {
+  const page = loadPage();
+  for (const value of ["−500", "－５００", "‐500", "△ 500", "▲500", "(500)", "（５００）"]) {
+    page.input.value = value;
+    page.input.dispatch("input");
+    assertInvalid(page, value, /負数/);
+  }
+});
+
+test("法人・統合の月合計は半円を含む明細の表示額の和になる", () => {
+  const page = loadPage();
+  page.api.setState({
+    corporate: { fiscalMonth: 3, prevYear: { corpTax: 200001, residentTax: 50001, enterpriseTax: 40001 } },
+    individual: { incomeTaxBase: 600000 }
+  });
+  const events = page.api.calculateCorporate().events;
+  assert.deepEqual(amountsOf(events, "residentTax", "中間"), [25000.5]);
+  assert.deepEqual(amountsOf(events, "enterpriseTax", "中間"), [20000.5]);
+  for (const tab of ["corporate", "combined"]) {
+    const rows = scheduleRows(page.result(tab));
+    const row = rows.get("2026/11");
+    assert.match(row, /25,001円/);
+    assert.match(row, /20,001円/);
+    if (tab === "combined") assert.match(row, /200,000円/);
+    for (const [month, body] of rows) {
+      const amounts = [...body.matchAll(/class="entry-amount">([\d,]+)円/g)];
+      const sum = amounts.reduce((n, match) => n + Number(match[1].replaceAll(",", "")), 0);
+      const total = body.match(/class="total-cell">([\d,]+)円/)[1];
+      assert.equal(Number(total.replaceAll(",", "")), sum, tab + " " + month);
+    }
+  }
+});

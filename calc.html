@@ -468,7 +468,8 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
   function backspace(){
     if (state.error || state.fresh) return;
     state.entry = state.entry.slice(0, -1);
-    if (state.entry === '' || state.entry === '-') { state.entry = '0'; state.fresh = true; }
+    // 消し切った右辺は空文字（表示・計算は0）にし、演算子を押した直後と区別する。
+    if (state.entry === '' || state.entry === '-') { state.entry = ''; state.fresh = true; }
     render();
   }
   function allClear(){ state = newCalcState(); setDetail(''); render(); }
@@ -530,7 +531,8 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
   // 税務ボタンは表示中の数値（計算途中なら先に = を済ませた値）を対象にする。
   function targetAmount(){
     if (state.error) return null;
-    if (state.acc !== null && state.op && !state.fresh) equals();
+    if (state.op && (!state.fresh || state.entry === '')) equals();
+    if (state.error) return null;
     var v = current();
     if (!Number.isInteger(v) || v < 0) { setDetail('0 以上の円単位（整数）の金額で使えます', true); return null; }
     if (v > 1e13) { setDetail('金額が大きすぎます', true); return null; }

@@ -208,3 +208,42 @@ test("サービスワーカーは calc.html だけを対象に登録する", () 
     assert.ok(!read(page).includes("serviceWorker"), `${page} はサービスワーカーに関与しない`);
   }
 });
+
+function runCalculator(keys, action) {
+  const elements = new Map();
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, {
+      classList: { toggle() {} },
+      addEventListener(type, listener) { this[type] = listener; }
+    });
+    return elements.get(id);
+  }
+  const document = {
+    getElementById: element, querySelector: element, querySelectorAll: () => [],
+    addEventListener(type, listener) { this[type] = listener; }
+  };
+  const storage = new Map();
+  const localStorage = { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) };
+  vm.runInNewContext(inlineScripts(calcHtml).join("\n"), { document, localStorage, navigator: {} });
+  for (const key of keys) document.keydown({ key, preventDefault() {} });
+  element(".keys").click({ target: { closest: () => ({ dataset: { act: action } }) } });
+  return {
+    main: element("main").textContent, expr: element("expr").textContent,
+    detail: element("detail").textContent, history: storage.get("taxcalc-history-v1")
+  };
+}
+
+test("電卓は右辺を消した後も税務ボタンの前に＝を押した結果と一致する", () => {
+  const keys = [..."100000+1", "Backspace"];
+  assert.equal(runCalculator([...keys, "="], "withholding").main, "10,210");
+  for (const action of ["withholding", "addTax", "removeTax", "taxOnly"]) {
+    assert.deepEqual(runCalculator(keys, action), runCalculator([...keys, "="], action), action);
+  }
+});
+
+test("電卓は右辺を消して0で割ると税務ボタンでもエラーを保つ", () => {
+  const keys = [..."100000/1", "Backspace"];
+  const result = runCalculator(keys, "withholding");
+  assert.equal(result.main, "エラー");
+  assert.deepEqual(result, runCalculator([...keys, "="], "withholding"));
+});

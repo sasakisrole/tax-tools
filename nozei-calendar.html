@@ -9,7 +9,7 @@
 <meta name="portal:tag" content="法人税,消費税,予定納税,中間納税,決算">
 <meta name="portal:section" content="tools">
 <meta name="portal:created" content="2026-05-31">
-<meta name="portal:updated" content="2026-11-23">
+<meta name="portal:updated" content="2026-12-27">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>納税予測カレンダー</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -923,11 +923,13 @@ function updateStateFromInput(input) {
   }
 
   const normalized = normalizeMoneyText(input.value);
-  if (normalized.negative || /[.．]/.test(input.value)) {
+  let warning = "";
+  if (normalized.multiple) warning = "金額は1つずつ入力してください。";
+  else if (normalized.negative) warning = "負数は入力できません。0以上の金額で入力してください。";
+  else if (/[.．]/.test(input.value)) warning = "小数は入力できません。整数の金額で入力してください。";
+  if (warning) {
     input.classList.add("invalid");
-    setValidation(normalized.negative
-      ? "負数は入力できません。0以上の金額で入力してください。"
-      : "小数は入力できません。整数の金額で入力してください。");
+    setValidation(warning);
     setByPath(path, 0);
     return;
   }
@@ -937,12 +939,20 @@ function updateStateFromInput(input) {
   setByPath(path, normalized.text ? Number(normalized.text) : 0);
 }
 
+// 表計算の縦のセルを貼ると、改行はブラウザが空白に変える。3桁区切りとして読めない空白は別の金額の境目とみなす。
+function hasMultipleAmounts(text) {
+  if (/[\t\r\n]/.test(text.trim())) return true;
+  const parts = text.split(/\s+/).filter(function(part) { return /\d/.test(part); });
+  return parts.length > 1 && (/\d[，,]\d/.test(text) || parts.slice(1).some(function(part) { return !/^\d{3}\D*$/.test(part); }));
+}
+
 function normalizeMoneyText(value) {
   let text = String(value || "").replace(/[０-９]/g, function(ch) {
     return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
   });
+  if (hasMultipleAmounts(text)) return { text: "", negative: false, multiple: true };
   text = text.replace(/[，、,\s円]/g, "");
-  const negative = /[-－ー―△▲]/.test(text);
+  const negative = /[-－ー―−‐‑△▲()（）]/.test(text);
   text = text.replace(/[^0-9]/g, "");
   text = text.replace(/^0+(?=\d)/, "");
   return { text: text, negative: negative };
@@ -1294,7 +1304,7 @@ function renderScheduleTable(options) {
     options.columns.forEach(function(column) {
       html += '<td class="amount-cell">' + renderTaxCell(rowEvents, column.key, options.notApplicable[column.key]) + '</td>';
     });
-    html += '<td class="total-cell">' + formatYen(sumEvents(rowEvents)) + '</td>';
+    html += '<td class="total-cell">' + formatYen(sumDisplayedAmounts(rowEvents)) + '</td>';
     html += '<td>' + renderDeadlines(rowEvents) + '</td>';
     html += '</tr>';
   });
@@ -1326,7 +1336,7 @@ function renderCombinedTable(months, events, corporateNotApplicable, individualN
     individualColumns.forEach(function(column) {
       html += '<td class="amount-cell">' + renderTaxCell(rowEvents.filter(function(event) { return event.block === "individual"; }), column.key, individualNotApplicable[column.key]) + '</td>';
     });
-    html += '<td class="total-cell">' + formatYen(sumEvents(rowEvents)) + '</td>';
+    html += '<td class="total-cell">' + formatYen(sumDisplayedAmounts(rowEvents)) + '</td>';
     html += '<td>' + renderDeadlines(rowEvents) + '</td>';
     html += '</tr>';
   });
@@ -1363,13 +1373,17 @@ function renderDeadlines(events) {
   }).join("");
 }
 
-function sumEvents(events) {
-  return events.reduce(function(sum, event) { return sum + event.amount; }, 0);
+function displayedYen(value) {
+  return Math.round(Number(value || 0));
+}
+
+function sumDisplayedAmounts(events) {
+  // 中間額の半円は計算に残し、月合計には明細ごとに円単位にした額を使う。
+  return events.reduce(function(sum, event) { return sum + displayedYen(event.amount); }, 0);
 }
 
 function formatYen(value) {
-  const rounded = Math.round(Number(value || 0));
-  return rounded.toLocaleString("ja-JP") + "円";
+  return displayedYen(value).toLocaleString("ja-JP") + "円";
 }
 
 function formatDate(date) {

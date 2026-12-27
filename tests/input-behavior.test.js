@@ -84,6 +84,7 @@ function loadBeppyou() {
   const context = vm.createContext({
     console,
     document,
+    prompt: () => "途中保存",
     localStorage: {
       getItem() { return storage.raw; },
       setItem(_key, value) { storage.raw = value; }
@@ -335,4 +336,71 @@ test("現状固定（望ましい挙動ではない）: 納税カレンダーの
   const result = api.calculateCorporate();
   const finalEvent = result.events.find((event) => event.taxKey === "corpTax" && event.deadlineType === "確定");
   assert.equal(finalEvent.amount, Infinity);
+});
+
+test("別表4は表計算から貼った複数の金額を拒否し、桁区切りは読む", () => {
+  const { api, document, storage } = loadBeppyou();
+  const input = document.getElementById("current-profit");
+  for (const value of ["12\t345", "１，２００円\t３，４００円", "800,000 100,000", "800000 100000", "800,000 500"]) {
+    input.value = value;
+    assert.equal(api.formatInput(input), false);
+    assert.equal(input.value, value);
+    assert.equal(api.updateResults(), false);
+    assert.match(document.getElementById("input-notice").textContent, /無効な金額欄/);
+    assert.equal(api.saveCurrent(), false);
+    assert.equal(storage.raw, null);
+  }
+  for (const value of ["１ ２３４　５６７ ８９０円", "１，２３４，５６７，８９０ 円"]) assert.equal(api.parseMoney(value), 1234567890);
+});
+
+test("別表4は途中保存後も空欄・入力済みの0・入力漏れの知らせを区別する", () => {
+  const { api, document } = loadBeppyou();
+  api.setup();
+  const profit = document.getElementById("current-profit");
+  const loss = document.getElementById("loss-carryforward");
+  const notice = document.getElementById("input-notice");
+  api.addRow("additions", "custom", "交際費", "");
+  api.addRow("subtractions", "custom", "調整額", 0);
+  api.addRow("afterTentative", "custom", "その他", 1234);
+  const before = notice.textContent;
+  assert.match(before, /当期利益.*交際費/);
+  function saveAndReload() {
+    assert.equal(api.saveCurrent(), true);
+    document.getElementById("saved-select").value = Object.keys(api.readStore().savedSets).at(-1);
+    profit.value = loss.value = "999";
+    api.loadSelected();
+  }
+  saveAndReload();
+  assert.equal(profit.value, "");
+  assert.equal(loss.value, "");
+  assert.equal(notice.textContent, before);
+  assert.equal(notice.hidden, false);
+  const amounts = (kind) => document.getElementById(kind + "-list").children.map(
+    (row) => row.querySelector(".amount-input").value
+  );
+  assert.deepEqual(amounts("additions"), ["", ""]);
+  assert.deepEqual(amounts("subtractions"), ["", "0"]);
+  assert.deepEqual(amounts("afterTentative"), ["", "1,234"]);
+  assert.equal(document.getElementById("income-amount").textContent, "1,234円");
+  profit.value = loss.value = "0";
+  saveAndReload();
+  assert.equal(profit.value, "0");
+  assert.equal(loss.value, "0");
+  assert.doesNotMatch(notice.textContent, /当期利益/);
+  assert.match(notice.textContent, /交際費/);
+});
+
+test("別表4は旧形式の保存データの0と仮計後加算を読み込める", () => {
+  const { api, document, storage } = loadBeppyou();
+  const data = {
+    currentProfit: 0, lossCarryforward: 0, afterTentative: { donation: 1000 },
+    additions: [{ preset: "custom", label: "交際費", amount: 0 }]
+  };
+  storage.raw = JSON.stringify({ version: "1.0", savedSets: { old: { name: "旧形式", data } } });
+  document.getElementById("saved-select").value = "old";
+  api.loadSelected();
+  assert.equal(document.getElementById("current-profit").value, "0");
+  assert.equal(document.getElementById("loss-carryforward").value, "0");
+  assert.equal(document.getElementById("input-notice").hidden, true);
+  assert.equal(document.getElementById("income-amount").textContent, "1,000円");
 });
