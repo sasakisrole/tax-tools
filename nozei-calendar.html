@@ -1407,9 +1407,17 @@ function renderTaxCell(events, taxKey, notApplicable) {
   }).join("");
 }
 
+// 同じ月に基準日が2つ以上あるとき、どちらがどの税のものか分かるように付ける名前。
+function deadlineOwner(event) {
+  if (event.subject === "法人") return "法人";
+  if (event.taxKey === "consumptionNational" || event.taxKey === "consumptionLocal") return "消費税";
+  return { incomeTax: "所得税", residentTax: "住民税", enterpriseTax: "個人事業税" }[event.taxKey] || event.subject;
+}
+
 function renderDeadlines(events) {
   if (!events.length) return '<span class="dash">－</span>';
   const seen = {};
+  const severalDates = unique(events.map(function(event) { return event.date.getTime(); })).length > 1;
   return events.filter(function(event) {
     const key = event.date.getFullYear() + "-" + event.date.getMonth() + "-" + event.date.getDate();
     if (seen[key]) return false;
@@ -1421,7 +1429,8 @@ function renderDeadlines(events) {
     const warn = isWeekendOrHoliday(event.date);
     const holiday = holidayName(event.date);
     const title = warn ? (holiday || "土日") + "のため実際の納期限は翌営業日を確認してください" : "補正前の基準日";
-    return '<div class="deadline' + (warn ? " warn" : "") + '" title="' + escapeHtml(title) + '">' + calendarIcon + '<span class="micro-label">基準日</span><span>' + formatDate(event.date) + '</span></div>';
+    const owners = unique(events.filter(function(other) { return other.date.getTime() === event.date.getTime(); }).map(deadlineOwner)).join("・");
+    return '<div class="deadline' + (warn ? " warn" : "") + '" title="' + escapeHtml(title) + '">' + calendarIcon + '<span class="micro-label">' + escapeHtml(severalDates ? owners : "基準日") + '</span><span>' + formatDate(event.date) + '</span></div>';
   }).join("");
 }
 

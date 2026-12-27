@@ -237,6 +237,18 @@ test("REQ-6 個人の消費税確定は同じ年の中間を差し引いた見�
   assert.doesNotMatch(page.result("individual"), corporateNote);
 });
 
+test("同じ月に基準日が2つあるときは、どの税の日付か分かる名前を付ける", () => {
+  const page = loadPage();
+  page.api.setState({
+    corporate: { fiscalMonth: 7, prevYear: { corpTax: 800000 } },
+    individual: { incomeTaxBase: 600000, consumptionTaxNational: 500000 }
+  });
+  const march = scheduleRows(page.result("combined")).get("2027/3");
+  assert.match(march, />所得税<\/span><span>2027\/03\/15/);
+  assert.match(march, />(法人・消費税|消費税・法人)<\/span><span>2027\/03\/31/);
+  assert.match(scheduleRows(page.result("corporate")).get("2027/3"), />基準日<\/span>/);
+});
+
 test("REQ-7 予定納税・中間の国税は100円未満を切り捨て、要否の判定は切捨て前の額で行う", () => {
   const page = loadPage();
   page.api.setState({ individual: { incomeTaxBase: 600100 } });

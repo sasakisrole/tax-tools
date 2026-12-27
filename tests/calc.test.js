@@ -259,6 +259,14 @@ test("電卓は右辺を消した後に演算子を押しても、消した右�
   assert.equal(runCalculator([..."100*+3="]).main, "103", "数字を打つ前の演算子の打ち直しは差し替え");
 });
 
+test("電卓は左辺を消した後なら、演算子を打ち直しても計算しない", () => {
+  assert.equal(runCalculator(["5", "Backspace", "/", "*", "2", "="]).main, "0");
+});
+
+test("電卓はとても小さい数に0を足しても桁が落ちない", () => {
+  assert.equal(runCalculator([..."1/1200000+0*12000000="], "addTax").main, "11");
+});
+
 test("電卓は全角の数字と記号を半角と同じに扱う", () => {
   assert.equal(runCalculator([..."100+５０="]).main, "150");
   assert.equal(runCalculator([..."１００＋５０＝"]).main, "150");
