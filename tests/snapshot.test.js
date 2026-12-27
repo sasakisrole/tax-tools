@@ -1096,10 +1096,10 @@ test("必要売上は法人・個人の切替時に結果と印刷を無効に�
   test("現状固定: 納税カレンダー（個人）の所得税予定納税は予定納税基準額15万円の前後で切り替わる", () => {
     const below = individual({ incomeTaxBase: 149999 });
     assert.equal(below.summary.incomeTaxPredict, 0);
-    assert.deepEqual(below.events, []);
+    assert.deepEqual(below.events, ["incomeTax|所得税 確定|149900|2027-03-15"]);
     const at = individual({ incomeTaxBase: 150000 });
     assert.equal(at.summary.incomeTaxPredict, 50000);
-    assert.deepEqual(at.events, ["incomeTax|所得税予定 第1期|50000|2026-07-31", "incomeTax|所得税予定 第2期|50000|2026-11-30"]);
+    assert.deepEqual(at.events, ["incomeTax|所得税予定 第1期|50000|2026-07-31", "incomeTax|所得税予定 第2期|50000|2026-11-30", "incomeTax|所得税 確定|50000|2027-03-15"]);
   });
 
   test("現状固定: 納税カレンダー（個人）の代表的な入力", () => {
@@ -1121,6 +1121,7 @@ test("必要売上は法人・個人の切替時に結果と印刷を無効に�
       "enterpriseTax|個人事業税 2期|30000|2026-11-30",
       "consumptionNational|消費税国税 中間|300000|2026-08-31",
       "consumptionLocal|地方消費税 中間|84600|2026-08-31",
+      "incomeTax|所得税 確定|333400|2027-03-15",
       "consumptionNational|消費税国税 確定|300000|2027-03-31",
       "consumptionLocal|地方消費税 確定|84600|2027-03-31"
     ]);

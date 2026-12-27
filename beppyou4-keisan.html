@@ -1168,8 +1168,7 @@ function fallbackCopy(text) {
   document.body.appendChild(area);
   area.select();
   try {
-    document.execCommand("copy");
-    setText("copy-status", "コピーしました。");
+    setText("copy-status", document.execCommand("copy") ? "コピーしました。" : "コピーできませんでした。");
   } catch (error) {
     setText("copy-status", "コピーできませんでした。");
   }

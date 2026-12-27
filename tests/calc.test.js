@@ -253,6 +253,35 @@ test("電卓は右辺を消して0で割ると税務ボタンでもエラーを�
   assert.deepEqual(result, runCalculator([...keys, "="], "withholding"));
 });
 
+test("電卓は右辺を消した後に演算子を押しても、消した右辺を0として計算する", () => {
+  assert.equal(runCalculator([..."100*2", "Backspace", "+", "3", "="]).main, "3");
+  assert.equal(runCalculator([..."100/2", "Backspace", "+"]).main, "エラー");
+  assert.equal(runCalculator([..."100*+3="]).main, "103", "数字を打つ前の演算子の打ち直しは差し替え");
+});
+
+test("電卓は全角の数字と記号を半角と同じに扱う", () => {
+  assert.equal(runCalculator([..."100+５０="]).main, "150");
+  assert.equal(runCalculator([..."１００＋５０＝"]).main, "150");
+});
+
+test("電卓は小数の差に誤差を残さない", () => {
+  assert.equal(runCalculator([..."1.2-1.1*1000="], "addTax").main, "110");
+  assert.equal(runCalculator([..."0.1+0.2="]).main, "0.3");
+  assert.equal(runCalculator([..."1000000/3-333333="]).main, "0.333333333");
+});
+
+test("別表四はコピーできなかったとき成功と表示しない", () => {
+  const source = read("beppyou4-keisan.html").match(/function fallbackCopy\(text\) \{[\s\S]*?\n\}/)[0];
+  for (const [copied, expected] of [[true, "コピーしました。"], [false, "コピーできませんでした。"]]) {
+    let status = "";
+    vm.runInNewContext(source + "; fallbackCopy('1');", {
+      document: { createElement: () => ({ select() {}, remove() {} }), body: { appendChild() {} }, execCommand: () => copied },
+      setText: (id, text) => { status = text; }
+    });
+    assert.equal(status, expected);
+  }
+});
+
 test("電卓の日付や日数を変えると対応する結果だけが消える", () => {
   const { element } = loadCalculator();
   for (const id of ["d-base", "d-days", "d-from", "d-to"]) {

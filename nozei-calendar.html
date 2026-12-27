@@ -732,7 +732,7 @@ th {
             <input class="money-input" data-path="individual.enterpriseTaxByPeriod.1" inputmode="numeric" min="0" type="text" placeholder="例: 50,000">
           </div>
         </div>
-        <p class="note">所得税予定納税は基準額15万円以上で発生し、各期は基準額の3分の1を100円未満切り捨てで計算します。消費税の確定欄は、前年と同額と仮定して同じ年の中間納付額を差し引いた見込み額です。</p>
+        <p class="note">所得税予定納税は基準額15万円以上で発生し、各期は基準額の3分の1を100円未満切り捨てで計算します。所得税と消費税の確定欄は、前年と同額と仮定して同じ年の中間納付額を差し引いた見込み額です。</p>
       </div>
     </div>
     <div class="result-card">
@@ -870,7 +870,7 @@ const corporateColumns = [
 ];
 
 const individualColumns = [
-  { key: "incomeTax", label: "所得税予定" },
+  { key: "incomeTax", label: "所得税" },
   { key: "residentTax", label: "住民税" },
   { key: "enterpriseTax", label: "事業税" },
   { key: "consumptionNational", label: "消費税国税" },
@@ -1200,6 +1200,7 @@ function calculateIndividual() {
   }
 
   // 翌年3月の確定は同じ年の中間（この表に載っている分）を差し引いた見込み額。当年も前年と同額と仮定する。
+  addEvent(events, { subject: "個人", block: "individual", taxKey: "incomeTax", label: "所得税 確定", amount: floorHundred(input.incomeTaxBase - incomeTaxPredict * 2), deadlineType: "確定", origin: "calendar", date: makeDate(BASE_YEAR + 1, 3, 15) });
   const interimNational = sumByTaxKey(events, "consumptionNational");
   const interimLocal = sumByTaxKey(events, "consumptionLocal");
   addEvent(events, { subject: "個人", block: "individual", taxKey: "consumptionNational", label: "消費税国税 確定", amount: input.consumptionTaxNational - interimNational, deadlineType: "確定", origin: "calendar", date: makeDate(BASE_YEAR + 1, 3, 31) });
