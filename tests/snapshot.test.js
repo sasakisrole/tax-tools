@@ -1,5 +1,5 @@
 "use strict";
-// 現状固定テスト（beta.html・nozei-calendar.html・beppyou4-keisan.html）
+// 入力・再計算と現状固定のテスト（index.html・beta.html・nozei-calendar.html・beppyou4-keisan.html）
 //
 // ここにある期待値の多くは、テストを書いた時点のコードが返した値をそのまま記録したもので、
 // 税額・保険料・控除額・最低賃金・有給日数・納期限などが法令や公表資料に照らして正しいかは確かめていない。
@@ -89,6 +89,7 @@ function element(value = "") {
     setAttribute() {},
     getAttribute() { return null; },
     focus() {},
+    scrollIntoView() {},
     select() {},
     remove() {}
   };
@@ -179,6 +180,163 @@ function loadPage(fileName, options = {}) {
     }
   };
 }
+
+// ==================== 入力・再計算と印刷 ====================
+test("取得価額は入力時も計算時も円未満を切り捨てる", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  api.openDepCalcManual();
+  page.setValues({ "dep-calc-life": "10", "dep-calc-months": "12" });
+  const cost = page.document.getElementById("dep-calc-cost");
+  for (const value of ["1,000,000.00", "1,000,000.99"]) {
+    cost.value = value;
+    api.formatDepCost(cost, { inputType: "insertFromPaste" });
+    assert.equal(cost.value, "1,000,000");
+    cost.value = value;
+    api.calcDepSchedule();
+    assert.match(page.text("dep-calc-summary"), /取得価額 1,000,000 円 .*初年度償却額 ¥200,000 /);
+  }
+  cost.value = "";
+  for (const digit of "1000000.99") {
+    cost.value += digit;
+    api.formatDepCost(cost, { inputType: "insertText" });
+  }
+  api.formatDepCost(cost);
+  assert.equal(cost.value, "1,000,000");
+});
+
+test("役員報酬の再取込で所得割0円を反映し、項目がなければ欄を残す", () => {
+  const source = loadPage("index.html");
+  const page = loadPage("beta.html");
+  const api = page.context;
+  api.localStorage = source.context.localStorage;
+  source.setValues({ "yakuin-year": "R8", "yakuin-age": "under40", "yakuin-dependents": "0" });
+  page.setValues({ "furusato-year": "R8" });
+  const field = page.document.getElementById("furusato-jumin-shotokuwari");
+  function importSalary(monthly, expected) {
+    source.setValues({ "yakuin-salary": monthly });
+    source.context.calcYakuin();
+    const saved = JSON.parse(api.localStorage.getItem("yakuin_furusato"));
+    assert.equal(saved.juminShotokuWari, expected);
+    api.importFromYakuin();
+    assert.equal(String(field.value), String(expected));
+    return saved;
+  }
+  const first = importSalary("500000", 304500);
+  api.calcFurusato();
+  assert.equal(api._furusatoData.juuminTaxBase, 304500);
+  importSalary("90000", 0);
+  assert.ok(!api._furusatoData);
+  api.calcFurusato();
+  assert.match(page.alerts.at(-1), /控除メリットがありません/);
+  assert.ok(!api._furusatoData);
+  assert.equal(page.document.getElementById("furusato-result").style.display, "none");
+  assert.equal(page.document.getElementById("furusato-print-btn").style.display, "none");
+
+  delete first.juminShotokuWari;
+  api.localStorage.setItem("yakuin_furusato", JSON.stringify(first));
+  field.value = "123456";
+  api.importFromYakuin();
+  assert.equal(field.value, "123456");
+});
+
+test("ふるさと納税の所得割0円は空欄と区別し、概算に置き換えない", () => {
+  const page = loadPage("beta.html");
+  page.setValues({ "furusato-income": "6000000", "furusato-deduction": "1500000", "furusato-jumin-shotokuwari": "0" });
+  page.context.calcFurusato();
+  assert.match(page.alerts.at(-1), /控除メリットがありません/);
+  assert.ok(!page.context._furusatoData);
+  page.setValues({ "furusato-jumin-shotokuwari": "不明" });
+  page.context.calcFurusato();
+  assert.match(page.alerts.at(-1), /住民税所得割額を数字で/);
+  page.setValues({ "furusato-jumin-shotokuwari": "￥２８０，０００" });
+  page.context.calcFurusato();
+  assert.equal(page.context._furusatoData.juuminTaxBase, 280000);
+});
+
+test("中古資産の年・月の再計算と解除で直接入力した法定年数を使う", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  api.openDepCalcManual();
+  const life = page.document.getElementById("dep-calc-life");
+  const used = page.document.getElementById("dep-used-check");
+  life.value = "10";
+  used.checked = true;
+  api.toggleUsedAsset();
+  page.setValues({ "dep-used-years": "2", "dep-calc-cost": "1000000", "dep-calc-months": "12" });
+  for (const months of ["", "6", "6"]) {
+    page.setValues({ "dep-used-months": months });
+    api.calcUsedLife();
+    assert.equal(Number(life.value), 8);
+  }
+  api.calcDepSchedule();
+  assert.match(page.text("dep-calc-summary"), /初年度償却額 ¥250,000 /);
+  used.checked = false;
+  api.toggleUsedAsset();
+  assert.equal(Number(life.value), 10);
+  assert.equal(page.document.getElementById("dep-calc-result").style.display, "none");
+  life.value = "15";
+  used.checked = true;
+  api.toggleUsedAsset();
+  page.setValues({ "dep-used-years": "2" });
+  api.calcUsedLife();
+  assert.equal(Number(life.value), 13);
+  page.setValues({ "dep-used-years": "" });
+  api.calcUsedLife();
+  assert.equal(Number(life.value), 15);
+});
+
+test("国保は全角・円記号付きの所得を読み、不正入力では計算と印刷を止める", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  page.setValues({ "kokuho-year": "R8", "kokuho-members": "1", "kokuho-kaigo": "1", "kokuho-minors": "0", "kokuho-salary-earners": "1" });
+  for (const value of ["4,000,000", "￥4,000,000", "４００００００", "¥４，０００，０００．９９"]) {
+    page.setValues({ "kokuho-income": value });
+    api.calcKokuho();
+    assert.equal(api._kokuhoData.totalIncome, 4000000);
+    assert.equal(api._kokuhoData.grandTotal, 662665);
+  }
+  for (const value of ["不明", "400万円", "1.2.3", "￥"]) {
+    page.alerts.length = 0;
+    page.setValues({ "kokuho-income": value });
+    api.calcKokuho();
+    assert.match(page.alerts.at(-1), /所得/);
+    assert.ok(!api._kokuhoData);
+    assert.equal(page.document.getElementById("kokuho-result").style.display, "none");
+    assert.equal(page.document.getElementById("kokuho-print-btn").style.display, "none");
+  }
+  page.setValues({ "kokuho-income": "0" });
+  api.calcKokuho();
+  assert.equal(api._kokuhoData.keigen, 7);
+});
+
+test("必要売上は法人・個人の切替時に結果と印刷を無効にし、印刷の前提を区分に合わせる", () => {
+  const page = loadPage("index.html");
+  const api = page.context;
+  page.document.head = element();
+  const personal = page.document.getElementById("sales-personal-check");
+  const printed = [];
+  api.print = () => printed.push(page.text("sales-print-area"));
+  page.setValues({ "target-profit": "3000000", "gross-margin": "50", "fixed-cost": "1000000" });
+  personal.checked = false;
+  for (const mode of [false, true]) {
+    api.calcSales();
+    api.printSales();
+    const report = printed.pop();
+    if (mode) {
+      assert.match(report, /個人事業主 手元に残したい金額（目標利益） .*必要売上高（年間） 8,000,000 円/);
+      assert.doesNotMatch(report, /税引後利益/);
+    } else {
+      assert.match(report, /法人 手元に残したい金額（税引後利益） .*必要売上高（年間） 10,000,000 円/);
+    }
+    personal.checked = !mode;
+    api.toggleSalesPersonal();
+    api.printSales();
+    assert.equal(printed.length, 0);
+    assert.equal(page.document.getElementById("sales-result").style.display, "none");
+    assert.equal(page.document.getElementById("sales-print-btn").style.display, "none");
+  }
+});
 
 // ==================== beta.html ====================
 {
