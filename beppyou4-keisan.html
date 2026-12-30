@@ -897,6 +897,10 @@ function renderInputNotice(text, invalid) {
   notice.classList.toggle("invalid", Boolean(invalid));
 }
 
+function blankNotice(blankFields) {
+  return blankFields.length ? "空欄を0円として計算しました: " + blankFields.join("、") : "";
+}
+
 function updateResults() {
   setText("copy-status", "");
   const blankFields = [];
@@ -911,7 +915,7 @@ function updateResults() {
     return false;
   }
   document.getElementById("print-button").disabled = false;
-  renderInputNotice(blankFields.length ? "空欄を0円として計算しました: " + blankFields.join("、") : "", false);
+  renderInputNotice(blankNotice(blankFields), false);
   const results = calculate(data);
   setText("addition-total", formatYen(results.additionTotal));
   setText("subtraction-total", formatYen(results.subtractionTotal));
@@ -1107,7 +1111,8 @@ function ensureEmptyRows() {
 
 function copyResult() {
   setText("copy-status", "");
-  const data = collectData();
+  const blankFields = [];
+  const data = collectData(blankFields);
   if (!data) {
     setText("copy-status", "コピーしていません。無効な金額欄を直してください。");
     return;
@@ -1115,6 +1120,7 @@ function copyResult() {
   const r = calculate(data);
   const lines = [
     "別表4 所得金額計算",
+    ...(blankFields.length ? [blankNotice(blankFields)] : []),
     "① 当期利益又は当期欠損: " + formatYen(data.currentProfit),
     "② 加算合計: " + formatYen(r.additionTotal),
     "③ 減算合計: " + formatYen(r.subtractionTotal),

@@ -626,6 +626,7 @@ header { position: relative; }
 <details class="changelog">
 <summary>更新履歴</summary>
 <ul>
+<li>v3.12.4 (2026-12-30) 給与源泉税早見表の令和8年分・乙欄で、月350万円以上の税額が少なく出る誤りを訂正。受取利息・配当の逆算の2027年からの税目名、中古資産の経過年数の全角入力と資産の選び直し、贈与税が0円になる理由の表示、納税予測カレンダーのExcel出力と別表4のコピーに注意書きが残らない不具合を修正</li>
 <li>v3.12.3 (2026-12-27) 全角数字・桁区切りを含む金額の読み取り、条件変更後の表示と印刷、税率速算表の強調行、電卓の条件変更後の表示、別表4のコピー済み表示、納税予測カレンダーの全クリア後に宛名が残る不具合を修正</li>
 <li>v3.12.2 (2026-12-27) 減価償却の取得価額と中古資産の耐用年数、国民健康保険料の所得入力、必要売上高の法人・個人切替時の表示と印刷を修正</li>
 <li>v3.12.1 (2026-12-27) 納税予測カレンダーと別表4で複数の金額の貼り付けを検出。カレンダーの負数判定と月合計、電卓で数字を消した後の税額計算、別表4の保存後の空欄を修正</li>
@@ -672,7 +673,7 @@ header { position: relative; }
 <div class="tab-content" id="tab-interest">
 <div class="card">
 <h2>受取利息・配当金の逆算計算（法人用）</h2>
-<p class="desc">入金額（手取額）から税引前金額・源泉所得税・復興特別所得税を逆算します</p>
+<p class="desc">入金額（手取額）から税引前金額と源泉徴収税額の内訳を逆算します</p>
 <details class="tool-guide">
 <summary>使い方</summary>
 <div class="guide-body">
@@ -708,13 +709,8 @@ header { position: relative; }
 </div>
 <button class="btn" id="btn-interest" onclick="calcInterest()">計算する</button>
 <div class="result" id="interest-result" style="display:none;"></div>
-<p class="note" id="interest-note">
-      ※ 法人向け：源泉所得税率 15.315%（所得税15% + 復興特別所得税0.315%）<br/>
-      ※ 法人の利子割は平成28年1月以降廃止されています<br/>
-      ※ 復興特別所得税は2047年（令和29年）まで。2027年（令和9年）からは復興特別所得税1.1%と防衛特別所得税1%になり、合計の2.1%と源泉徴収の税率は変わりません<br/>
-      ※ 個人事業主の場合は事業主借で処理するため逆算不要です
-    </p>
-<div class="page-changelog">更新: v1.1.1 (2026-12-27) 金額の読み取りと端数処理の変更後の表示を修正 | v1.1.0 (2026-03-26) Enterキーで計算実行対応 | v1.0.0 (2026-03-07) 初版作成</div>
+<p class="note" id="interest-note"></p>
+<div class="page-changelog">更新: v1.1.2 (2026-12-30) 2027年からの税目名（復興特別所得税・防衛特別所得税の合計）に対応 | v1.1.1 (2026-12-27) 金額の読み取りと端数処理の変更後の表示を修正 | v1.1.0 (2026-03-26) Enterキーで計算実行対応 | v1.0.0 (2026-03-07) 初版作成</div>
 </div>
 </div>
 <!-- ===== 必要売上計算ツール ===== -->
@@ -886,7 +882,7 @@ header { position: relative; }
       ※ 中古資産の耐用年数は簡便法: (法定耐用年数-経過年数)+経過年数×20%（1年未満切捨て・2年未満は2年）<br/>
       ※ 平成24年4月1日以後に取得した資産の償却率です。鉱業権・リース資産などは対象外です
     </p>
-<div class="page-changelog">更新: v2.2.2 (2026-12-27) 取得価額の空白区切りに対応し、条件変更後の償却表を非表示に変更 | v2.2.1 (2026-12-27) 取得価額の円未満を切り捨て、中古資産の耐用年数が繰り返し短くなる不具合を修正 | v2.2.0 (2026-12-23) 定額法の償却率（9年0.112・30年0.034など48の年数）、39〜50年の保証率、無形資産・生物の償却方法、少額資産の「未満」と40万円の特例、中古の端数、同じ名前で年数が違う資産の表示を訂正 | v2.1.0 (2026-03-27) 絵文字→SVGアイコンに統一 | v2.0.0 (2026-03-27) DB全量拡充(562件)・中古簡便法・検索改善 | v1.5.0 (2026-03-26) Enterキーで計算実行対応 | v1.4.0 デフォルト複数年表示・工具データ追加 | v1.2.0 償却計算機能を統合 | v1.0.0 (2026-03-07) 初版作成</div>
+<div class="page-changelog">更新: v2.2.3 (2026-12-30) 中古資産の経過年数の全角入力に対応し、資産を選び直した時に前の経過年数が残る不具合を修正 | v2.2.2 (2026-12-27) 取得価額の空白区切りに対応し、条件変更後の償却表を非表示に変更 | v2.2.1 (2026-12-27) 取得価額の円未満を切り捨て、中古資産の耐用年数が繰り返し短くなる不具合を修正 | v2.2.0 (2026-12-23) 定額法の償却率（9年0.112・30年0.034など48の年数）、39〜50年の保証率、無形資産・生物の償却方法、少額資産の「未満」と40万円の特例、中古の端数、同じ名前で年数が違う資産の表示を訂正 | v2.1.0 (2026-03-27) 絵文字→SVGアイコンに統一 | v2.0.0 (2026-03-27) DB全量拡充(562件)・中古簡便法・検索改善 | v1.5.0 (2026-03-26) Enterキーで計算実行対応 | v1.4.0 デフォルト複数年表示・工具データ追加 | v1.2.0 償却計算機能を統合 | v1.0.0 (2026-03-07) 初版作成</div>
 </div>
 </div>
 <!-- ===== 税率一覧 ===== -->
@@ -921,7 +917,7 @@ header { position: relative; }
 </div>
 </div>
 <div id="tax-rates-result"></div>
-<div class="page-changelog">更新: v1.0.1 (2026-12-27) 金額の読み取りと課税標準の切捨て後の強調行を修正 | v1.0.0 (2026-03-07) 初版作成</div>
+<div class="page-changelog">更新: v1.0.2 (2026-12-30) 贈与税が0円になる理由の表示を修正 | v1.0.1 (2026-12-27) 金額の読み取りと課税標準の切捨て後の強調行を修正 | v1.0.0 (2026-03-07) 初版作成</div>
 </div>
 </div>
 <!-- ===== 税務カレンダー ===== -->
@@ -1013,7 +1009,7 @@ header { position: relative; }
 <p class="note">
       ※ 国税庁公表の源泉徴収税額表（月額表）に基づく簡易版です。年度は給与の支払日の年で選んでください（12月分を翌年1月に払うときは翌年の表）。実際の適用は税額表原本をご確認ください。
     </p>
-<div class="page-changelog">更新: v1.6.1 (2026-12-27) 全角・空白区切りの給与額に対応し、誤入力を検出 | v1.6.0 (2026-12-23) 令和6年・令和7年分の表を国税庁の税額表に合わせて全面的に差し替え（以前の表は多くの行で税額が違っていた） | v1.5.0 (2026-12-23) 令和9年分の表を追加（2027年は自動で選択）・令和8年分の月213万円以上などの税額を訂正 | v1.4.0 (2026-04-02) 所得税の課税所得1,000円未満切捨てを自動適用 | v1.3.0 (2026-03-26) 高額給与の税率計算対応 | v1.2.0 (2026-03-26) 令和8年データ追加・年度切替対応 | v1.1.0 (2026-03-26) 新規作成</div>
+<div class="page-changelog">更新: v1.6.2 (2026-12-30) 令和8年分・乙欄の月350万円以上の税額を訂正（以前は少なく出ていた） | v1.6.1 (2026-12-27) 全角・空白区切りの給与額に対応し、誤入力を検出 | v1.6.0 (2026-12-23) 令和6年・令和7年分の表を国税庁の税額表に合わせて全面的に差し替え（以前の表は多くの行で税額が違っていた） | v1.5.0 (2026-12-23) 令和9年分の表を追加（2027年は自動で選択）・令和8年分の月213万円以上などの税額を訂正 | v1.4.0 (2026-04-02) 所得税の課税所得1,000円未満切捨てを自動適用 | v1.3.0 (2026-03-26) 高額給与の税率計算対応 | v1.2.0 (2026-03-26) 令和8年データ追加・年度切替対応 | v1.1.0 (2026-03-26) 新規作成</div>
 </div>
 </div>
 <!-- ===== 報酬源泉計算 ===== -->
@@ -1458,24 +1454,26 @@ const interestTypes = {
 
 function updateInterestUI() {
   const type = document.getElementById('interest-type').value;
-  const t = interestTypes[type];
-  const totalRate = ((t.incomeTaxRate + t.reconstructionRate) * 100).toFixed(3);
+  const specialTaxLabel = new Date().getFullYear() >= 2027
+    ? '復興特別所得税・防衛特別所得税の合計'
+    : '復興特別所得税';
   const noteEl = document.getElementById('interest-note');
   if (type === 'interest') {
-    noteEl.innerHTML = '※ 法人向け：源泉所得税率 15.315%（所得税15% + 復興特別所得税0.315%）<br>'
+    noteEl.innerHTML = '※ 法人向け：源泉所得税率 15.315%（所得税15% + ' + specialTaxLabel + ' 0.315%）<br>'
       + '※ 法人の利子割は平成28年1月以降廃止されています<br>'
       + '※ 復興特別所得税は2047年（令和29年）まで。2027年（令和9年）からは復興特別所得税1.1%と防衛特別所得税1%になり、合計の2.1%と源泉徴収の税率は変わりません<br>'
       + '※ 個人事業主の場合は事業主借で処理するため逆算不要です';
   } else {
-    noteEl.innerHTML = '※ 法人向け：源泉所得税率 20.42%（所得税20% + 復興特別所得税0.42%）<br>'
+    noteEl.innerHTML = '※ 法人向け：源泉所得税率 20.42%（所得税20% + ' + specialTaxLabel + ' 0.42%）<br>'
       + '※ 非上場株式の配当・出資金の分配金等が対象です<br>'
       + '※ 復興特別所得税は2047年（令和29年）まで。2027年（令和9年）からは復興特別所得税1.1%と防衛特別所得税1%になり、合計の2.1%と源泉徴収の税率は変わりません';
   }
   clearResult('interest-result');
+  return specialTaxLabel;
 }
 
 function calcInterest() {
-  clearResult('interest-result');
+  const specialTaxLabel = updateInterestUI();
   const deposit = parseAmount(document.getElementById('deposit-amount').value);
   if (!(deposit > 0)) { alert('入金額を入力してください'); return; }
 
@@ -1529,7 +1527,7 @@ function calcInterest() {
   let html = '';
   html += '<div class="result-row highlight"><span class="label">' + t.label + '（税引前）</span><span class="value">¥' + fmt(grossAmount) + '</span></div>';
   html += '<div class="result-row"><span class="label">所得税（' + taxPct + '%）</span><span class="value">¥' + fmt(incomeTax) + '</span></div>';
-  html += '<div class="result-row"><span class="label">復興特別所得税（' + recPct + '%）</span><span class="value">¥' + fmt(reconstructionTax) + '</span></div>';
+  html += '<div class="result-row"><span class="label">' + specialTaxLabel + '（' + recPct + '%）</span><span class="value">¥' + fmt(reconstructionTax) + '</span></div>';
   html += '<div class="result-row"><span class="label">源泉所得税 計（' + totalPct + '%）</span><span class="value">¥' + fmt(nationalTax) + '</span></div>';
   html += '<div class="result-row"><span class="label">差引手取額（検算）</span><span class="value">¥' + fmt(netAmount) + '</span></div>';
 
@@ -2471,9 +2469,7 @@ function selectForCalc(category, years, name) {
   document.getElementById('dep-calc-life').value = years;
   document.getElementById('dep-kojin-check').checked = false;
   document.getElementById('dep-used-check').checked = false;
-  document.getElementById('dep-used-section').style.display = 'none';
-  document.getElementById('dep-used-result').innerHTML = '';
-  hideDepSchedule();
+  toggleUsedAsset();
   updateDepMethodInfo();
   setTimeout(function(){ calcDiv.scrollIntoView({ behavior: 'smooth' }); }, 50);
 }
@@ -2488,9 +2484,7 @@ function openDepCalcManual() {
   document.getElementById('dep-calc-life').value = '';
   document.getElementById('dep-kojin-check').checked = false;
   document.getElementById('dep-used-check').checked = false;
-  document.getElementById('dep-used-section').style.display = 'none';
-  document.getElementById('dep-used-result').innerHTML = '';
-  hideDepSchedule();
+  toggleUsedAsset();
   updateDepMethodInfo();
   setTimeout(function(){ calcDiv.scrollIntoView({ behavior: 'smooth' }); }, 50);
 }
@@ -2525,8 +2519,12 @@ function calcUsedLife() {
 
   // 直接入力した法定年数も、短縮結果を欄に書き戻す前に保持する。
   depOriginalLife = statutoryLife;
-  const elapsedY = parseInt(document.getElementById('dep-used-years').value) || 0;
-  const elapsedM = parseInt(document.getElementById('dep-used-months').value) || 0;
+  function elapsedValue(id) {
+    const digits = document.getElementById(id).value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    return parseInt(digits, 10) || 0;
+  }
+  const elapsedY = elapsedValue('dep-used-years');
+  const elapsedM = elapsedValue('dep-used-months');
   const elapsedMonths = elapsedY * 12 + elapsedM;
   const elapsedTotal = elapsedMonths / 12;
 
@@ -2922,7 +2920,8 @@ function showTaxRates() {
       html += '</div>';
     } else if (taxableAmount <= 0 && table.exemption) {
       html += '<div class="result" style="margin-top:12px;">';
-      html += '<div class="result-row highlight"><span class="label">税額</span><span class="value">¥0（基礎控除以下）</span></div>';
+      const reason = amount <= table.exemption ? '基礎控除以下' : '基礎控除後の1,000円未満を切り捨て';
+      html += '<div class="result-row highlight"><span class="label">税額</span><span class="value">¥0（' + reason + '）</span></div>';
       html += '</div>';
     }
   }
@@ -3240,8 +3239,7 @@ const gensenHighBrackets = {
     ],
     otsu: [
       [740000, 1710000, 0.4084, 259200],
-      [1710000, 3500000, 0.45945, 655400],
-      [3500000, Infinity, 0.45945, 655400],
+      [1710000, Infinity, 0.45945, 655400],
     ]
   },
   2024: {
@@ -4522,6 +4520,7 @@ function printFlow() {
 })();
 
 // 初期表示
+updateInterestUI();
 showCalendar();
 searchDepreciation();
 initDepCalc();
@@ -4903,8 +4902,8 @@ showWarekiToday();
 <p class="desc">各ツールの作成にあたって参考にした資料・URL・ファイルの一覧です</p>
 <h3 style="font-size:0.9rem; color:var(--heading); margin:16px 0 8px; border-bottom:1px solid var(--border); padding-bottom:4px;">受取利息逆算</h3>
 <ul style="font-size:0.82rem; color:var(--text-muted); line-height:2; padding-left:20px;">
-<li>源泉所得税率 15.315%（所得税15% + 復興特別所得税0.315%）</li>
-<li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/gensen/2880.htm" target="_blank">国税庁 No.2880 預貯金の利子所得と税金</a></li>
+<li>源泉所得税率 15.315%（所得税15% + 特別所得税分0.315%）</li>
+<li><a href="https://www.nta.go.jp/publication/pamph/gensen/2026kaisei.pdf#page=8" target="_blank">国税庁 防衛特別所得税及び復興特別所得税の源泉徴収のあらまし（PDF）</a></li>
 </ul>
 <h3 style="font-size:0.9rem; color:var(--heading); margin:16px 0 8px; border-bottom:1px solid var(--border); padding-bottom:4px;">必要売上計算</h3>
 <ul style="font-size:0.82rem; color:var(--text-muted); line-height:2; padding-left:20px;">

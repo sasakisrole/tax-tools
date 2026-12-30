@@ -690,7 +690,7 @@ th {
             <input class="money-input" data-path="corporate.prevYear.consumptionTaxNational" inputmode="numeric" min="0" type="text" placeholder="例: 6,000,000">
           </div>
         </div>
-        <p class="note">中間の法人税・消費税（国税）は100円未満を切り捨てます。消費税の地方消費税分は、国税部分に 22/78 を乗じて100円未満を切り捨てます。法人住民税・事業税は、実際には税目の内訳ごとに100円未満を切り捨てるため、数十円〜数百円ずれることがあります。</p>
+        <p class="note">中間の法人税・消費税（国税）は100円未満を切り捨てます。地方消費税は、国税の100円未満を切り捨ててから 22/78 を掛け、その結果も100円未満を切り捨てます。法人住民税・事業税は、実際には税目の内訳ごとに100円未満を切り捨てるため、数十円〜数百円ずれることがあります。</p>
       </div>
     </div>
     <div class="result-card">
@@ -1383,6 +1383,10 @@ function renderCombinedTable(months, events, corporateNotApplicable, individualN
     html += '<td class="meta-cell" title="起点: ' + escapeHtml(origins.join(" / ") || "なし") + '">' + escapeHtml(targets.join(" / ") || "－") + '</td>';
     html += '<td class="meta-cell" title="起点: ' + escapeHtml(origins.join(" / ") || "なし") + '">' + escapeHtml(types.join(" / ") || "－") + '</td>';
     corporateColumns.forEach(function(column) {
+      if (!state.corporate.fiscalMonth) {
+        html += '<td class="amount-cell"><span class="not-app">未計算</span></td>';
+        return;
+      }
       html += '<td class="amount-cell">' + renderTaxCell(rowEvents.filter(function(event) { return event.block === "corporate"; }), column.key, corporateNotApplicable[column.key]) + '</td>';
     });
     individualColumns.forEach(function(column) {
@@ -1508,7 +1512,12 @@ function downloadXlsx() {
     alert("出力できる結果表がありません。");
     return;
   }
-  const aoa = tableToArray(table);
+  const aoa = [];
+  const result = document.getElementById(currentTab + "-result");
+  result.querySelectorAll(".placeholder, .table-note").forEach(function(note) {
+    note.innerText.trim().split(/\n+/).forEach(function(line) { aoa.push([line]); });
+  });
+  aoa.push(...tableToArray(table));
   const sheet = XLSX.utils.aoa_to_sheet(aoa);
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, table.dataset.exportTitle || exportTitle(currentTab));
