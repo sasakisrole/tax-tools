@@ -399,6 +399,11 @@ th {
   margin-bottom: 0;
 }
 
+/* 幅が足りないときは「基準日」と日付を2段にし、納付期限の列が右へ隠れないようにする。 */
+#corporate-table .deadline {
+  flex-wrap: wrap;
+}
+
 .deadline.warn {
   background: rgba(184, 118, 46, 0.16);
   color: var(--warning);
@@ -678,6 +683,10 @@ th {
             <input class="money-input" data-path="corporate.prevYear.corpTax" inputmode="numeric" min="0" type="text" placeholder="例: 800,000">
           </div>
           <div class="field">
+            <label>防衛特別法人税 前期確定額</label>
+            <input class="money-input" data-path="corporate.prevYear.defenseTax" inputmode="numeric" min="0" type="text" placeholder="例: 120,000">
+          </div>
+          <div class="field">
             <label>法人住民税 前期確定額</label>
             <input class="money-input" data-path="corporate.prevYear.residentTax" inputmode="numeric" min="0" type="text" placeholder="例: 100,000">
           </div>
@@ -690,7 +699,8 @@ th {
             <input class="money-input" data-path="corporate.prevYear.consumptionTaxNational" inputmode="numeric" min="0" type="text" placeholder="例: 6,000,000">
           </div>
         </div>
-        <p class="note">中間の法人税・消費税（国税）は100円未満を切り捨てます。地方消費税は、国税の100円未満を切り捨ててから 22/78 を掛け、その結果も100円未満を切り捨てます。法人住民税・事業税は、実際には税目の内訳ごとに100円未満を切り捨てるため、数十円〜数百円ずれることがあります。</p>
+        <p class="note">防衛特別法人税は、2026年4月1日以後に始まる事業年度からかかります。中間納付があるのは2027年4月1日以後に始まる事業年度からで、前期確定額の半分です。</p>
+        <p class="note">中間の法人税・防衛特別法人税・消費税（国税）は100円未満を切り捨てます。地方消費税は、国税の100円未満を切り捨ててから 22/78 を掛け、その結果も100円未満を切り捨てます。法人住民税・事業税は、実際には税目の内訳ごとに100円未満を切り捨てるため、数十円〜数百円ずれることがあります。</p>
       </div>
     </div>
     <div class="result-card">
@@ -777,6 +787,10 @@ th {
             <input class="money-input" data-path="corporate.prevYear.corpTax" inputmode="numeric" min="0" type="text">
           </div>
           <div class="field">
+            <label>防衛特別法人税 前期確定額</label>
+            <input class="money-input" data-path="corporate.prevYear.defenseTax" inputmode="numeric" min="0" type="text">
+          </div>
+          <div class="field">
             <label>法人住民税 前期確定額</label>
             <input class="money-input" data-path="corporate.prevYear.residentTax" inputmode="numeric" min="0" type="text">
           </div>
@@ -861,6 +875,7 @@ const state = {
     fiscalMonth: "",
     prevYear: {
       corpTax: 0,
+      defenseTax: 0,
       residentTax: 0,
       enterpriseTax: 0,
       consumptionTaxNational: 0
@@ -876,6 +891,7 @@ const state = {
 
 const corporateColumns = [
   { key: "corpTax", label: "法人税" },
+  { key: "defenseTax", label: "防衛特別法人税" },
   { key: "residentTax", label: "住民税" },
   { key: "enterpriseTax", label: "事業税" },
   { key: "consumptionNational", label: "消費税国税" },
@@ -1089,12 +1105,20 @@ function addEvent(events, options) {
   });
 }
 
+// 防衛特別法人税の中間申告は、2027年4月1日以後に開始する事業年度から（防衛財源確保法21条・同法の改正附則）。
+function hasDefenseTaxInterim(fiscalMonth) {
+  return fiscalDate(fiscalMonth, 1, 1) >= makeDate(2027, 4, 1);
+}
+
 function calculateCorporate() {
   const fiscalMonth = Number(state.corporate.fiscalMonth || 0);
   const prev = state.corporate.prevYear;
   const events = [];
   const months = [];
   const corpTaxInterim = prev.corpTax > 200000 ? floorHundred(prev.corpTax / 2) : 0;
+  // 法人税の中間申告が要る法人だけが対象で、この税だけの下限額はない。
+  const defenseInterimApplies = Boolean(fiscalMonth) && corpTaxInterim > 0 && hasDefenseTaxInterim(fiscalMonth);
+  const defenseInterim = defenseInterimApplies ? floorHundred((prev.defenseTax || 0) / 2) : 0;
   const residentInterim = corpTaxInterim > 0 ? prev.residentTax / 2 : 0;
   const enterpriseInterim = corpTaxInterim > 0 ? prev.enterpriseTax / 2 : 0;
   const consumptionCount = consumptionInterimCount(prev.consumptionTaxNational);
@@ -1105,12 +1129,14 @@ function calculateCorporate() {
       months: months,
       notApplicable: {
         corpTax: true,
+        defenseTax: true,
         residentTax: true,
         enterpriseTax: true,
         consumptionNational: true,
         consumptionLocal: true
       },
-      summary: { corpTaxInterim, residentInterim, enterpriseInterim, consumptionCount }
+      summary: { corpTaxInterim, residentInterim, enterpriseInterim, consumptionCount },
+      defenseTaxMissing: false
     };
   }
 
@@ -1124,6 +1150,7 @@ function calculateCorporate() {
 
   const finalDate = fiscalDate(fiscalMonth, 2, "end");
   addEvent(events, { subject: "法人", block: "corporate", taxKey: "corpTax", label: "法人税 確定", amount: prev.corpTax, deadlineType: "確定", origin: "fiscal+2", date: finalDate });
+  addEvent(events, { subject: "法人", block: "corporate", taxKey: "defenseTax", label: "防衛特別法人税 確定", amount: prev.defenseTax, deadlineType: "確定", origin: "fiscal+2", date: finalDate });
   addEvent(events, { subject: "法人", block: "corporate", taxKey: "residentTax", label: "法人住民税 確定", amount: prev.residentTax, deadlineType: "確定", origin: "fiscal+2", date: finalDate });
   addEvent(events, { subject: "法人", block: "corporate", taxKey: "enterpriseTax", label: "法人事業税 確定", amount: prev.enterpriseTax, deadlineType: "確定", origin: "fiscal+2", date: finalDate });
   addEvent(events, { subject: "法人", block: "corporate", taxKey: "consumptionNational", label: "消費税国税 確定", amount: prev.consumptionTaxNational, deadlineType: "確定", origin: "fiscal+2", date: finalDate });
@@ -1131,6 +1158,7 @@ function calculateCorporate() {
 
   const interimDate = fiscalDate(fiscalMonth, 8, "end");
   addEvent(events, { subject: "法人", block: "corporate", taxKey: "corpTax", label: "法人税 中間", amount: corpTaxInterim, deadlineType: "中間", origin: "fiscal+8", date: interimDate });
+  addEvent(events, { subject: "法人", block: "corporate", taxKey: "defenseTax", label: "防衛特別法人税 中間", amount: defenseInterim, deadlineType: "中間", origin: "fiscal+8", date: interimDate });
   addEvent(events, { subject: "法人", block: "corporate", taxKey: "residentTax", label: "法人住民税 中間", amount: residentInterim, deadlineType: "中間", origin: "fiscal+8", date: interimDate });
   addEvent(events, { subject: "法人", block: "corporate", taxKey: "enterpriseTax", label: "法人事業税 中間", amount: enterpriseInterim, deadlineType: "中間", origin: "fiscal+8", date: interimDate });
 
@@ -1152,12 +1180,14 @@ function calculateCorporate() {
     months: includeEventMonths(months, events),
     notApplicable: {
       corpTax: corpTaxInterim <= 0,
+      defenseTax: !defenseInterimApplies,
       residentTax: residentInterim <= 0,
       enterpriseTax: enterpriseInterim <= 0,
       consumptionNational: consumptionCount === 0,
       consumptionLocal: consumptionCount === 0
     },
-    summary: { corpTaxInterim, residentInterim, enterpriseInterim, consumptionCount }
+    summary: { corpTaxInterim, residentInterim, enterpriseInterim, consumptionCount },
+    defenseTaxMissing: defenseInterimApplies && !prev.defenseTax
   };
 }
 
@@ -1291,6 +1321,7 @@ function renderCorporate() {
     events: result.events,
     notApplicable: result.notApplicable,
     showFilingExtensionNote: result.summary.consumptionCount === 11,
+    defenseTaxMissing: result.defenseTaxMissing,
     mode: "corporate"
   });
 }
@@ -1318,7 +1349,7 @@ function renderCombined() {
     html += placeholderHtml("法人の決算月が未選択です。個人分は入力値に応じて表示されます。");
   }
   const showFilingExtensionNote = Boolean(state.corporate.fiscalMonth) && corporate.summary.consumptionCount === 11;
-  html += renderCombinedTable(months, events, corporate.notApplicable, individual.notApplicable, showFilingExtensionNote);
+  html += renderCombinedTable(months, events, corporate.notApplicable, individual.notApplicable, showFilingExtensionNote, corporate.defenseTaxMissing);
   root.innerHTML = html;
 }
 
@@ -1326,20 +1357,23 @@ function placeholderHtml(text) {
   return '<div class="placeholder">' + infoIcon + '<span>' + escapeHtml(text) + '</span></div>';
 }
 
-function renderScheduleNote(showFilingExtensionNote, events, mode) {
+function renderScheduleNote(showFilingExtensionNote, events, mode, defenseTaxMissing) {
   const deadlineNote = "※表示日付は補正前の基準日。土日祝・12月29日〜31日の場合は翌営業日に補正されるため、実際の納期限は必ず確認してください。";
   const extensionNote = showFilingExtensionNote ? "<br>※消費税の確定申告期限の延長特例を受けている法人は期限が異なります。" : "";
   const holidayNote = (events || []).some(function(event) { return event.year > HOLIDAY_LAST_YEAR; })
     ? "<br>※" + (HOLIDAY_LAST_YEAR + 1) + "年以降の祝日は内閣府の公表前のため、土日だけで判定しています。"
     : "";
+  const defenseNote = defenseTaxMissing
+    ? "<br>※防衛特別法人税の前期確定額が未入力（または0円）のため、確定・中間の合計に入っていません。前期の申告書に税額がある場合は入力してください。"
+    : "";
   const finalNote = mode === "individual"
     ? ""
     : "<br>※法人の確定欄は前期の年税額そのままです。実際の納付額は、前期中に納めた中間納付額を差し引いた額になります。";
-  return '<div class="table-note">' + calendarIcon + "<span>" + deadlineNote + extensionNote + holidayNote + finalNote + "</span></div>";
+  return '<div class="table-note">' + calendarIcon + "<span>" + deadlineNote + extensionNote + holidayNote + defenseNote + finalNote + "</span></div>";
 }
 
 function renderScheduleTable(options) {
-  const note = renderScheduleNote(options.showFilingExtensionNote, options.events, options.mode);
+  const note = renderScheduleNote(options.showFilingExtensionNote, options.events, options.mode, options.defenseTaxMissing);
   let html = '<div class="table-block">' + note + '<div class="table-wrap"><table id="' + options.id + '" data-export-title="' + exportTitle(options.mode) + '"><thead><tr>';
   html += '<th>月</th>';
   options.columns.forEach(function(column) {
@@ -1365,8 +1399,8 @@ function renderScheduleTable(options) {
   return html;
 }
 
-function renderCombinedTable(months, events, corporateNotApplicable, individualNotApplicable, showFilingExtensionNote) {
-  const note = renderScheduleNote(showFilingExtensionNote, events, "combined");
+function renderCombinedTable(months, events, corporateNotApplicable, individualNotApplicable, showFilingExtensionNote, defenseTaxMissing) {
+  const note = renderScheduleNote(showFilingExtensionNote, events, "combined", defenseTaxMissing);
   let html = '<div class="table-block">' + note + '<div class="table-wrap"><table id="combined-table" data-export-title="統合"><thead><tr>';
   html += '<th>暦月</th><th>対象区分</th><th>期限種別</th>';
   corporateColumns.forEach(function(column) { html += '<th>法人 ' + escapeHtml(column.label) + '</th>'; });
@@ -1544,6 +1578,7 @@ function clearAll() {
   if (!confirm("入力内容をすべてクリアしますか？")) return;
   state.corporate.fiscalMonth = "";
   state.corporate.prevYear.corpTax = 0;
+  state.corporate.prevYear.defenseTax = 0;
   state.corporate.prevYear.residentTax = 0;
   state.corporate.prevYear.enterpriseTax = 0;
   state.corporate.prevYear.consumptionTaxNational = 0;

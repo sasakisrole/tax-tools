@@ -30,7 +30,7 @@ function element(tagName = "", dataPath = "", classes = []) {
   };
 }
 
-function loadPage() {
+function loadPage(today = [2026, 3, 1, 12]) {
   const byId = new Map();
   const inputs = Array.from(html.matchAll(/<(input|select)\b([^>]*\bdata-path="([^"]+)"[^>]*)>/g), (match) => {
     const classes = match[2].match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) ?? [];
@@ -51,7 +51,7 @@ function loadPage() {
   const context = vm.createContext({ document, location: { search: "?nozeitest=1" } });
   vm.runInContext(
     "globalThis.window = globalThis; globalThis.Date = class extends Date {" +
-    "  constructor(...args) { super(...(args.length ? args : [2026, 3, 1, 12])); }" +
+    "  constructor(...args) { super(...(args.length ? args : " + JSON.stringify(today) + ")); }" +
     "};",
     context
   );
@@ -59,6 +59,7 @@ function loadPage() {
 
   return {
     api: context.nozeiTestApi,
+    inputs,
     client: document.getElementById("client-name"),
     heading: () => document.getElementById("print-heading").textContent,
     fileName: () => context.makeFileName(),
@@ -364,4 +365,55 @@ test("選んでいないタブを grid-2 の表示指定で出さない", () => 
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
   assert.match(css, /\.tab-panel \{\s*display: none;/);
   assert.doesNotMatch(css.match(/\n\.grid-2 \{([^}]*)\}/)[1], /display:/);
+});
+
+function defenseCorporate(today, fiscalMonth, prevYear) {
+  const page = loadPage(today);
+  page.api.setState({ corporate: { fiscalMonth, prevYear } });
+  return { page, ...page.api.calculateCorporate() };
+}
+
+test("防衛特別法人税の中間は2027年4月1日以後に始まる事業年度から、前期の半分で出る", () => {
+  const prev = { corpTax: 11000000, defenseTax: 240000 };
+  const y2027 = defenseCorporate([2027, 0, 1, 12], 3, prev);
+  assert.deepEqual(amountsOf(y2027.events, "defenseTax", "確定"), [240000]);
+  assert.deepEqual(amountsOf(y2027.events, "defenseTax", "中間"), [120000]);
+  const interim = y2027.events.find((event) => event.taxKey === "defenseTax" && event.deadlineType === "中間");
+  assert.deepEqual([interim.year, interim.month, interim.date.getDate()], [2027, 11, 30]);
+
+  // 2026年4月1日・2027年3月1日に始まる事業年度には中間がない
+  for (const [today, month] of [[[2026, 11, 31, 12], 3], [[2027, 0, 1, 12], 2]]) {
+    const result = defenseCorporate(today, month, prev);
+    assert.deepEqual(amountsOf(result.events, "defenseTax", "中間"), []);
+    assert.equal(result.notApplicable.defenseTax, true);
+    assert.equal(result.defenseTaxMissing, false);
+  }
+});
+
+test("防衛特別法人税の中間は法人税の中間が要る法人だけで、100円未満を切り捨てる", () => {
+  const today = [2027, 0, 1, 12];
+  assert.deepEqual(amountsOf(defenseCorporate(today, 3, { corpTax: 200000, defenseTax: 50000 }).events, "defenseTax", "中間"), []);
+  assert.deepEqual(amountsOf(defenseCorporate(today, 3, { corpTax: 200001, defenseTax: 50100 }).events, "defenseTax", "中間"), [25000]);
+});
+
+test("防衛特別法人税が未入力なら、合計に入っていないことを法人・統合の両方で知らせる", () => {
+  const page = loadPage([2027, 0, 1, 12]);
+  const notice = /防衛特別法人税の前期確定額が未入力/;
+  const tax = page.inputs.filter((input) => input.dataset.path === "corporate.prevYear.defenseTax");
+  assert.equal(tax.length, 2);
+  page.api.state.corporate.fiscalMonth = 3;
+  page.input.value = "11000000";
+  page.input.dispatch("input");
+  assert.match(page.result("corporate"), notice);
+  assert.match(page.result("combined"), notice);
+  tax[0].value = "240000";
+  tax[0].dispatch("input");
+  assert.equal(tax[1].value, "240,000");
+  for (const tab of ["corporate", "combined"]) {
+    assert.doesNotMatch(page.result(tab), notice);
+    const row = scheduleRows(page.result(tab)).get("2027/11");
+    assert.ok(row.includes('<td class="total-cell">5,620,000円</td>') || row.includes("5,620,000"), row);
+  }
+  page.clear();
+  assert.equal(page.api.state.corporate.prevYear.defenseTax, 0);
 });

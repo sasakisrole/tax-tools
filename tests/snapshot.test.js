@@ -1028,7 +1028,7 @@ test("必要売上は法人・個人の切替時に結果と印刷を無効に�
   test("現状固定: 納税カレンダー（法人）の中間納付は前期法人税20万円ちょうどでは出ず、1円超えると出る", () => {
     const at = corporate(3, { corpTax: 200000, residentTax: 50000, enterpriseTax: 40000, consumptionTaxNational: 480000 });
     assert.deepEqual(at.summary, { corpTaxInterim: 0, residentInterim: 0, enterpriseInterim: 0, consumptionCount: 0 });
-    assert.deepEqual(at.notApplicable, { corpTax: true, residentTax: true, enterpriseTax: true, consumptionNational: true, consumptionLocal: true });
+    assert.deepEqual(at.notApplicable, { corpTax: true, defenseTax: true, residentTax: true, enterpriseTax: true, consumptionNational: true, consumptionLocal: true });
     assert.deepEqual(at.events, [
       "corpTax|法人税 確定|200000|2026-05-31",
       "residentTax|法人住民税 確定|50000|2026-05-31",
@@ -1040,7 +1040,7 @@ test("必要売上は法人・個人の切替時に結果と印刷を無効に�
     // 中間の法人税・消費税（国税）は100円未満切捨て（国税通則法119条1項）。地方税分は丸めず半分の値のまま持つ
     const over = corporate(3, { corpTax: 200001, residentTax: 50001, enterpriseTax: 40001, consumptionTaxNational: 480001 });
     assert.deepEqual(over.summary, { corpTaxInterim: 100000, residentInterim: 25000.5, enterpriseInterim: 20000.5, consumptionCount: 1 });
-    assert.deepEqual(over.notApplicable, { corpTax: false, residentTax: false, enterpriseTax: false, consumptionNational: false, consumptionLocal: false });
+    assert.deepEqual(over.notApplicable, { corpTax: false, defenseTax: true, residentTax: false, enterpriseTax: false, consumptionNational: false, consumptionLocal: false });
     assert.deepEqual(over.events.slice(5), [
       "corpTax|法人税 中間|100000|2026-11-30",
       "residentTax|法人住民税 中間|25000.5|2026-11-30",
@@ -1090,7 +1090,7 @@ test("必要売上は法人・個人の切替時に結果と印刷を無効に�
     assert.deepEqual(unselected.months, []);
     assert.deepEqual(unselected.events, []);
     assert.deepEqual(unselected.summary, { corpTaxInterim: 500000, residentInterim: 0, enterpriseInterim: 0, consumptionCount: 0 });
-    assert.deepEqual(unselected.notApplicable, { corpTax: true, residentTax: true, enterpriseTax: true, consumptionNational: true, consumptionLocal: true });
+    assert.deepEqual(unselected.notApplicable, { corpTax: true, defenseTax: true, residentTax: true, enterpriseTax: true, consumptionNational: true, consumptionLocal: true });
   });
 
   test("現状固定: 納税カレンダー（個人）の所得税予定納税は予定納税基準額15万円の前後で切り替わる", () => {
