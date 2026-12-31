@@ -351,6 +351,40 @@ test("ふるさと納税の上限額は、年分と所得に応じた基礎控�
   }
 });
 
+// 控除の差は西宮市「住民税と所得税の人的控除額の差」（令和8年度以降）、調整控除は地方税法37条・314条の6
+// [総所得金額等, 所得控除合計額, 人数, [住民税所得割額, 上限額]]
+const FURUSATO_JINTEKI = [
+  // 課税1,745,000 → 174,500 − (5+5+22)万×5%
+  [6325000, 5089368, { "fuyou-ippan": 1, "shogai-dokyo": 1 }, [158500, 39340]],
+  // 課税1,975,000 → 197,500 − (5+5+10)万×5%
+  [6325000, 4739368, { "fuyou-ippan": 1, "shogai-tokubetsu": 1 }, [187500, 46172]],
+  // 課税2,120,000（200万円超）→ 212,000 − (5+18+5−12)万×5%
+  [6000000, 4350000, { "fuyou-tokutei": 1, haigusha: "ippan" }, [204000, 50059]],
+  // 合計所得900万円超950万円以下は配偶者控除の差が4万円。課税5,230,000 → 523,000 − 2,500
+  [9200000, 4200000, { haigusha: "ippan" }, [520500, 151611]],
+  // 合計所得1,000万円超は配偶者控除がない
+  [10500000, 4200000, { haigusha: "rojin" }, [646500, 187829]]
+];
+
+test("ふるさと納税の概算は、配偶者・扶養・障害者の控除の差と調整控除を反映する", () => {
+  const ids = ["haigusha", "fuyou-ippan", "fuyou-tokutei", "fuyou-rojin", "fuyou-dokyo", "shogai-ippan", "shogai-tokubetsu", "shogai-dokyo"];
+  const setPeople = (people) => beta.set(Object.fromEntries(ids.map((id) => ["furusato-" + id, String(people[id] || "")])));
+  for (const [income, deduction, people, expected] of FURUSATO_JINTEKI) {
+    beta.set({ "furusato-year": "R8", "furusato-income": income, "furusato-deduction": deduction, "furusato-jumin-shotokuwari": "" });
+    setPeople(people);
+    beta.run("window._furusatoData = {}; calcFurusato()");
+    const data = beta.run("window._furusatoData");
+    assert.deepEqual([data.juuminTaxBase, data.limit], expected, JSON.stringify(people));
+  }
+  // 実額を入力したときは人数を使わない
+  beta.set({ "furusato-income": 6325000, "furusato-deduction": 5089368, "furusato-jumin-shotokuwari": 160900 });
+  setPeople({ "shogai-dokyo": 1 });
+  beta.run("calcFurusato()");
+  assert.deepEqual([beta.run("window._furusatoData.limit"), beta.run("window._furusatoData.jintekiText")], [39905, ""]);
+  setPeople({});
+  beta.set({ "furusato-jumin-shotokuwari": "" });
+});
+
 test("マネーフローは会社負担の社会保険料を引いた後の所得に法人税等をかける", () => {
   const flow = beta.run("calcMoneyFlow(3000, 1200, 300)");
   assert.equal(flow.corpIncome + flow.companySocialIns, 1500);
