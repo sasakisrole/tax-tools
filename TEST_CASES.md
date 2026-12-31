@@ -36,6 +36,7 @@ index.html のホーム画面「計算エンジン検証」ボタンで自動実
 | 2 | ふるさと納税 年度セレクト | `<select id="furusato-year">` | 新年度 option 追加・デフォルト化 |
 | 3 | 年度ラベル | `calcFurusato()` 内 `yearLabel` | 基礎控除の差は `incomeTaxKisoKojo()` / `residentKisoKojo()` に新年度を追加 |
 | 3-2 | ふるさと納税 人的控除の差 | `FURUSATO_JINTEKI` / `furusatoJintekiDiff()` | 扶養・障害者・配偶者控除の額が変わったら、所得税と住民税の差を更新 |
+| 3-3 | ふるさと納税 生命保険料控除の差 | `furusatoSeimeiDiff()`・入力上限12万円 | 控除の上限や住民税の割合が変わったら更新 |
 | 4 | パート労務チェック 最低賃金 | `MW_PREF` / `MW_YEARS` / `MW_NEXT_REVISION` | 税制改正とは別サイクル。下の「毎年10月」を参照 |
 
 ---

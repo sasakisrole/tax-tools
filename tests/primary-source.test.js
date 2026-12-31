@@ -385,6 +385,23 @@ test("ふるさと納税の概算は、配偶者・扶養・障害者の控除�
   beta.set({ "furusato-jumin-shotokuwari": "" });
 });
 
+test("ふるさと納税の概算は、生命保険料控除の差（住民税は7割・最高7万円）を反映する", () => {
+  beta.set({ "furusato-year": "R8", "furusato-jumin-shotokuwari": "", "furusato-fuyou-ippan": "1", "furusato-shogai-dokyo": "1" });
+  // 控除の差 8万−5.6万。課税1,769,000 → 176,900 − 32万×5%
+  beta.set({ "furusato-income": 6325000, "furusato-deduction": 5089368, "furusato-seimei": "80,000" });
+  beta.run("calcFurusato()");
+  assert.deepEqual([beta.run("window._furusatoData.juuminTaxBase"), beta.run("window._furusatoData.limit")], [160900, 39905]);
+  // 控除の差 12万−7万。課税4,790,000 → 479,000 − 2,500
+  beta.set({ "furusato-income": 6000000, "furusato-deduction": 1500000, "furusato-seimei": 120000, "furusato-fuyou-ippan": "0", "furusato-shogai-dokyo": "0" });
+  beta.run("calcFurusato()");
+  assert.deepEqual([beta.run("window._furusatoData.juuminTaxBase"), beta.run("window._furusatoData.limit")], [476500, 138964]);
+  // 支払額と取り違えた12万円超は計算しない
+  beta.set({ "furusato-seimei": 120001 });
+  beta.run("calcFurusato()");
+  assert.equal(beta.run("window._furusatoData"), null);
+  beta.set({ "furusato-seimei": "" });
+});
+
 test("マネーフローは会社負担の社会保険料を引いた後の所得に法人税等をかける", () => {
   const flow = beta.run("calcMoneyFlow(3000, 1200, 300)");
   assert.equal(flow.corpIncome + flow.companySocialIns, 1500);

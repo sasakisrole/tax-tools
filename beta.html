@@ -953,7 +953,7 @@ footer {
 <dd>確定申告書の「合計所得金額」に近い数字です。給与所得・事業所得・不動産所得等の合計を入力してください。</dd>
 <dt>所得控除合計額</dt>
 <dd>社会保険料控除・扶養控除・基礎控除等の合計です。確定申告書の「所得控除の額の合計額」または源泉徴収票の「所得控除の額の合計額」を入力してください。</dd>
-<dt>配偶者控除・扶養・障害者の人数</dt>
+<dt>配偶者控除・扶養・障害者・生命保険料控除</dt>
 <dd>住民税所得割額が分からないときに入力してください。入力しないと、該当者がいる場合の上限額が低めに出ます。住民税所得割額を入力した場合は使いません。</dd>
 <dt>資料印刷</dt>
 <dd>計算後に「資料を印刷」ボタンを押すと、クライアント名・計算根拠・注意書き入りの資料をA4で印刷できます。</dd>
@@ -1001,7 +1001,7 @@ footer {
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 特別徴収税額決定通知書の「所得割」欄 or 役員報酬シミュレーションから自動取込</span>
 </div>
 <details class="tool-guide" id="furusato-jinteki">
-<summary>配偶者控除・扶養・障害者の人数（該当者がいれば入力）</summary>
+<summary>配偶者控除・扶養・障害者・生命保険料控除（あれば入力）</summary>
 <div class="guide-body">
 <p style="margin:0 0 10px;">所得税と住民税で控除額が違う分を、住民税所得割額の概算に反映します。扶養親族が障害者のときは、扶養と障害者の両方に数えてください。</p>
 <div class="form-group">
@@ -1036,6 +1036,11 @@ footer {
 <label for="furusato-shogai-dokyo">同居特別障害者（同居の配偶者・親族）</label>
 <select id="furusato-shogai-dokyo" onchange="clearFurusatoResult()"><option value="0">0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select>
 </div>
+<div class="form-group">
+<label for="furusato-seimei">生命保険料控除額（所得税・最高12万円）</label>
+<input id="furusato-seimei" oninput="clearFurusatoResult()" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 80000" type="text"/>
+<span style="font-size:0.75rem; color:var(--text-muted);">※ 支払った保険料ではなく、源泉徴収票の「生命保険料の控除額」。住民税の控除額はこの7割（最高7万円）として概算します</span>
+</div>
 </div>
 </details>
 <button class="btn" id="btn-furusato" onclick="calcFurusato()">計算する</button>
@@ -1045,11 +1050,12 @@ footer {
 </div>
 <p class="note">
     ※ 住宅ローン控除は考慮していません。該当する場合は上限額が<strong>過大</strong>に算出されます<br/>
-    ※ 住民税所得割額を入力した場合は実額ベースで計算。未入力の場合は、基礎控除と、入力した配偶者控除・扶養・障害者の控除差を補正した概算で計算します<br/>
-    ※ 生命保険料控除・地震保険料控除・配偶者特別控除などの控除差は未反映のため、該当する場合の概算は低めに出ます<br/>
+    ※ 住民税所得割額を入力した場合は実額ベースで計算。未入力の場合は、基礎控除と、入力した配偶者控除・扶養・障害者・生命保険料控除の差を補正した概算で計算します<br/>
+    ※ 生命保険料控除の差は概算のため、保険の種類や支払額によって上限額が数百円多めに出る場合があります<br/>
+    ※ 地震保険料控除・配偶者特別控除などの控除差は未反映のため、該当する場合の概算は低めに出ます<br/>
     ※ 令和9年分の寄附からは、住民税の特例分の控除に193万円の上限が加わります（この画面は令和8年分までに対応）
   </p>
-<div class="page-changelog">更新: v1.8.0 (2026-12-31) 配偶者控除・扶養・障害者の人数を入力すると、住民税との控除差と調整控除を概算に反映 | v1.7.2 (2026-12-27) 金額の読み取り、役員報酬からの年分の取り込み、入力変更後の表示・印刷を修正 | v1.7.1 (2026-12-27) 住民税所得割額の0円を取込・計算に反映 | v1.7.0 (2026-12-23) 令和7年分・令和8年分の基礎控除の差を所得に応じた額に訂正（以前は令和7年分を一律5万円、令和8年分を一律61万円で計算） | v1.6.1 (2026-04-09) タブ切替が動作しないバグを修正 | v1.6.0 (2026-04-07) 住民税所得割概算を基礎控除差で自動補正 | v1.5.0 (2026-04-07) R8+概算時の住民税基礎控除差警告 | v1.4.0 (2026-04-07) 令和8年分を年度選択に追加（R8デフォルト） | v1.3.0 (2026-04-07) 住民税所得割額の直接入力対応・役員報酬連携時は実額自動セット | v1.2.0 (2026-04-07) 役員報酬シミュレーションへのリンク追加 | v1.1.0 (2026-04-07) 役員報酬シミュレーションとlocalStorage連携 | v1.0.0 (2026-03-27) 初版作成（index.htmlから移動: 2026-04-01）</div>
+<div class="page-changelog">更新: v1.9.0 (2026-12-31) 生命保険料控除額を入力すると、住民税との控除差を概算に反映 | v1.8.0 (2026-12-31) 配偶者控除・扶養・障害者の人数を入力すると、住民税との控除差と調整控除を概算に反映 | v1.7.2 (2026-12-27) 金額の読み取り、役員報酬からの年分の取り込み、入力変更後の表示・印刷を修正 | v1.7.1 (2026-12-27) 住民税所得割額の0円を取込・計算に反映 | v1.7.0 (2026-12-23) 令和7年分・令和8年分の基礎控除の差を所得に応じた額に訂正（以前は令和7年分を一律5万円、令和8年分を一律61万円で計算） | v1.6.1 (2026-04-09) タブ切替が動作しないバグを修正 | v1.6.0 (2026-04-07) 住民税所得割概算を基礎控除差で自動補正 | v1.5.0 (2026-04-07) R8+概算時の住民税基礎控除差警告 | v1.4.0 (2026-04-07) 令和8年分を年度選択に追加（R8デフォルト） | v1.3.0 (2026-04-07) 住民税所得割額の直接入力対応・役員報酬連携時は実額自動セット | v1.2.0 (2026-04-07) 役員報酬シミュレーションへのリンク追加 | v1.1.0 (2026-04-07) 役員報酬シミュレーションとlocalStorage連携 | v1.0.0 (2026-03-27) 初版作成（index.htmlから移動: 2026-04-01）</div>
 </div>
 <!-- ===== 印刷用ふるさと納税資料（通常時は非表示） ===== -->
 <div id="furusato-print-area" style="display:none;"></div>
@@ -2676,6 +2682,7 @@ function importFromYakuin() {
     document.getElementById('furusato-client').value = d.clientName || '';
     // 前に入力した別の人の人数を残さない
     document.getElementById('furusato-haigusha').value = '';
+    document.getElementById('furusato-seimei').value = '';
     FURUSATO_JINTEKI.forEach(function(item) { document.getElementById('furusato-' + item.id).value = '0'; });
     msg.style.display = 'block';
     msg.style.color = 'var(--accent)';
@@ -2750,6 +2757,12 @@ function furusatoJintekiDiff(income) {
   return { total: total, text: labels.join('、') };
 }
 
+// 住民税の生命保険料控除は区分ごとの上限が所得税の7割（4万→2.8万、5万→3.5万）、合計の上限は7万円
+// 簡易実装: 支払額の区分を聞かず一律7割で推計する。支払額が少ない人の誤差が問題になったら区分別の入力に替える
+function furusatoSeimeiDiff(kojo) {
+  return kojo - Math.min(Math.round(kojo * 7 / 10), 70000);
+}
+
 function calcFurusato() {
   clearFurusatoResult();
   var income = parseAmount(document.getElementById('furusato-income').value);
@@ -2782,7 +2795,7 @@ function calcFurusato() {
 
   // 住民税所得割額：直接入力があれば優先、なければ概算（人的控除の差を補正）
   var juuminInputRaw = String(document.getElementById('furusato-jumin-shotokuwari').value).trim();
-  var juuminTaxBase, juuminMode, jintekiText = '';
+  var juuminTaxBase, juuminMode, jintekiText = '', seimei = 0;
   if (juuminInputRaw !== '') {
     juuminTaxBase = parseAmount(juuminInputRaw);
     if (!Number.isFinite(juuminTaxBase) || juuminTaxBase < 0) {
@@ -2791,11 +2804,19 @@ function calcFurusato() {
     }
     juuminMode = 'exact'; // 実額入力
   } else {
-    // 住民税課税所得 ≈ 所得税課税所得 + 基礎控除の差 + 配偶者・扶養・障害者控除の差
+    // 住民税課税所得 ≈ 所得税課税所得 + 基礎控除の差 + 配偶者・扶養・障害者控除の差 + 生命保険料控除の差
     var kisoKojoDiff = incomeTaxKisoKojo(income, yearKey) - residentKisoKojo(income);
     var jinteki = furusatoJintekiDiff(income);
     jintekiText = jinteki.text;
-    var juuminTaxableIncome = Math.max(Math.floor((income - deduction + kisoKojoDiff + jinteki.total) / 1000) * 1000, 0);
+    var seimeiRaw = String(document.getElementById('furusato-seimei').value).trim();
+    if (seimeiRaw !== '') {
+      seimei = parseAmount(seimeiRaw);
+      if (!(seimei >= 0 && seimei <= 120000)) {
+        alert('生命保険料控除額は、支払った保険料ではなく所得税の控除額（12万円以下）を入力してください');
+        return;
+      }
+    }
+    var juuminTaxableIncome = Math.max(Math.floor((income - deduction + kisoKojoDiff + jinteki.total + furusatoSeimeiDiff(seimei)) / 1000) * 1000, 0);
     // 調整控除（地方税法37条・314条の6）。基礎控除の差は所得によらず5万円、合計所得2,500万円超は対象外
     var choseiBase = juuminTaxableIncome <= 2000000
       ? Math.min(50000 + jinteki.total, juuminTaxableIncome)
@@ -2837,7 +2858,7 @@ function calcFurusato() {
   html += '<div class="result-row"><span class="label">住民税所得割額' + (juuminMode === 'exact' ? '' : '（概算）') + '</span><span class="value">' + fmt(juuminTaxBase) + ' 円' + (juuminMode === 'exact' ? ' <span style="font-size:0.75rem; color:var(--success);">実額</span>' : ' <span style="font-size:0.75rem; color:var(--warning);">概算</span>') + '</span></div>';
   html += '<div class="result-row highlight"><span class="label">ふるさと納税 控除上限額（目安）</span><span class="value">' + fmt(limit) + ' 円</span></div>';
   if (juuminMode === 'approx') {
-    html += '<div style="margin-top:8px; padding:8px 10px; background:var(--surface-blue); border:1px solid var(--border); border-radius:4px; font-size:0.78rem; color:var(--heading);">補足: 所得税と住民税の基礎控除の差（この所得では' + fmt((incomeTaxKisoKojo(income, yearKey) - residentKisoKojo(income)) / 10000) + '万円）' + (jintekiText ? 'と、' + jintekiText + 'の控除の差' : '') + 'を補正して住民税所得割を推計しています。' + (jintekiText ? '' : '配偶者控除・扶養・障害者の該当者がいる場合は、人数を入力しないと上限額が低めに出ます。') + '生命保険料控除などの差は未反映のため、「住民税所得割額」を直接入力するとさらに精度が上がります。</div>';
+    html += '<div style="margin-top:8px; padding:8px 10px; background:var(--surface-blue); border:1px solid var(--border); border-radius:4px; font-size:0.78rem; color:var(--heading);">補足: 所得税と住民税の基礎控除の差（この所得では' + fmt((incomeTaxKisoKojo(income, yearKey) - residentKisoKojo(income)) / 10000) + '万円）' + (jintekiText ? 'と、' + jintekiText + 'の控除の差' : '') + 'を補正して住民税所得割を推計しています。' + (jintekiText ? '' : '配偶者控除・扶養・障害者の該当者がいる場合は、人数を入力しないと上限額が低めに出ます。') + (seimei > 0 ? '生命保険料控除の差も概算で反映しています。地震保険料控除などの差は未反映のため、' : '生命保険料控除などの差は未反映のため、') + '「住民税所得割額」を直接入力するとさらに精度が上がります。</div>';
   }
   html += '<div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); font-size:0.82rem; color:var(--text-muted);">';
   html += '<div style="font-weight:600; margin-bottom:6px; color:var(--heading);">控除内訳（参考）</div>';
@@ -2862,6 +2883,7 @@ function calcFurusato() {
     juuminTaxBase: juuminTaxBase,
     juuminMode: juuminMode,
     jintekiText: jintekiText,
+    seimei: seimei,
     limit: limit,
     incomeTaxDeduction: incomeTaxDeduction,
     juuminBasicDeduction: juuminBasicDeduction,
@@ -2890,6 +2912,7 @@ function printFurusato() {
   html += '<tr><td style="padding:8px 12px; border:1px solid var(--border);">総所得金額等</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + fmt(d.income) + ' 円</td></tr>';
   html += '<tr><td style="padding:8px 12px; border:1px solid var(--border);">所得控除合計額</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + fmt(d.deduction) + ' 円</td></tr>';
   if (d.jintekiText) html += '<tr><td style="padding:8px 12px; border:1px solid var(--border);">配偶者控除・扶養・障害者</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + d.jintekiText + '</td></tr>';
+  if (d.seimei > 0) html += '<tr><td style="padding:8px 12px; border:1px solid var(--border);">生命保険料控除額（所得控除のうち）</td><td style="padding:8px 12px; border:1px solid var(--border); text-align:right;">' + fmt(d.seimei) + ' 円</td></tr>';
   html += '</table>';
 
   html += '<table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:0.9rem;">';
@@ -2911,7 +2934,7 @@ function printFurusato() {
   html += '<div style="background:var(--surface-neutral); border:1px solid var(--border); border-radius:6px; padding:14px; font-size:0.78rem; color:var(--text-muted); line-height:1.8;">';
   html += '<p style="font-weight:600; color:var(--text-muted); margin-bottom:4px;">ご注意</p>';
   html += '<ul style="padding-left:18px; margin:0;">';
-  html += '<li>上記は簡易計算による概算値です。住宅ローン控除や、生命保険料控除などの所得税と住民税の控除額の差は考慮しておりません。</li>';
+  html += '<li>上記は簡易計算による概算値です。住宅ローン控除や、地震保険料控除などの所得税と住民税の控除額の差は考慮しておりません。</li>';
   html += '<li>実際の控除上限額とは数千円〜数万円程度の差が生じる場合があります。</li>';
   html += '<li>上限額を超えて寄附した場合、超過分は自己負担となります。余裕をもった金額での寄附をおすすめします。</li>';
   html += '</ul>';
