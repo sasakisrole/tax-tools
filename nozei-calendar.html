@@ -854,6 +854,7 @@ function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
   const text = String(value ?? '').trim()
     .replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   if (!text && optional) return 0;
+  if (text.includes(',') && text.includes('、')) return NaN;
   const match = text.match(/^[￥¥]?\p{Zs}*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+|\d{1,3}(?:[\p{Zs}]+\d{3})+))(\.\d+)?\p{Zs}*円?$/u);
   if (!match || (fraction === 'reject' && match[2])) return NaN;
   // 円未満を切り捨てる場合は、数値への変換で繰り上がらないよう整数部分だけを使う。
@@ -863,7 +864,7 @@ function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
 }
 </script>
 <script>
-const BASE_YEAR = new Date().getFullYear();
+let BASE_YEAR = new Date().getFullYear();
 // 国税の確定金額は100円未満切捨て（国税通則法119条1項）。法人住民税・事業税は税目の内訳ごとに切り捨てるため、ここでは丸めない。
 function floorHundred(amount) {
   return Math.floor(Math.floor(amount) / 100) * 100;
@@ -990,6 +991,7 @@ function updateStateFromInput(input, amount) {
 
 // 表計算の縦のセルを貼ると、改行はブラウザが空白に変える。3桁区切りとして読めない空白は別の金額の境目とみなす。
 function hasMultipleAmounts(text) {
+  if (/[，,]/.test(text) && text.includes("、")) return true;
   if (/[\t\r\n]/.test(text.trim())) return true;
   const parts = text.split(/\s+/).filter(function(part) { return /\d/.test(part); });
   if (parts.length < 2) return false;
@@ -1576,6 +1578,7 @@ function makeFileName() {
 
 function clearAll() {
   if (!confirm("入力内容をすべてクリアしますか？")) return;
+  BASE_YEAR = new Date().getFullYear();
   state.corporate.fiscalMonth = "";
   state.corporate.prevYear.corpTax = 0;
   state.corporate.prevYear.defenseTax = 0;

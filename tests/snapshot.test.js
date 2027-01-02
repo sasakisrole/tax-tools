@@ -485,7 +485,7 @@ test("取得価額は入力時も計算時も円未満を切り捨てる", () =>
   assert.equal(cost.value, "1,000,000");
 });
 
-test("役員報酬の再取込で所得割0円を反映し、項目がなければ欄を残す", () => {
+test("役員報酬の再取込で所得割0円を反映し、項目がなければ前の人の金額を消す", () => {
   const source = loadPage("index.html");
   const page = loadPage("beta.html");
   const api = page.context;
@@ -517,7 +517,7 @@ test("役員報酬の再取込で所得割0円を反映し、項目がなけれ�
   api.localStorage.setItem("yakuin_furusato", JSON.stringify(first));
   field.value = "123456";
   api.importFromYakuin();
-  assert.equal(field.value, "123456");
+  assert.equal(field.value, "");
 });
 
 test("ふるさと納税の所得割0円は空欄と区別し、概算に置き換えない", () => {

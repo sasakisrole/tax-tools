@@ -962,11 +962,11 @@ footer {
 </details>
 <div class="form-group">
 <label>クライアント名（印刷資料用・任意）</label>
-<input id="furusato-client" oninput="clearFurusatoResult()" placeholder="例: 山田太郎 様" type="text"/>
+<input id="furusato-client" oninput="editFurusatoField(this)" placeholder="例: 山田太郎 様" type="text"/>
 </div>
 <div class="form-group">
 <label>対象年分</label>
-<select id="furusato-year" onchange="clearFurusatoResult()">
+<select id="furusato-year" onchange="editFurusatoField(this)">
 <option selected="" value="R8">令和8年分（2026年）</option>
 <option value="R7">令和7年分（2025年）</option>
 <option value="R6">令和6年分（2024年）</option>
@@ -982,21 +982,21 @@ footer {
 <div class="form-group">
 <label>総所得金額等（年額）</label>
 <div class="input-prefix">
-<input id="furusato-income" oninput="clearFurusatoResult()" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 6000000" type="text"/>
+<input id="furusato-income" oninput="editFurusatoField(this)" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 6000000" type="text"/>
 </div>
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 給与所得・事業所得・不動産所得等の合計</span>
 </div>
 <div class="form-group">
 <label>所得控除合計額</label>
 <div class="input-prefix">
-<input id="furusato-deduction" oninput="clearFurusatoResult()" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 1500000" type="text"/>
+<input id="furusato-deduction" oninput="editFurusatoField(this)" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 1500000" type="text"/>
 </div>
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 社保・扶養・基礎控除等の合計（確定申告書 or 源泉徴収票の所得控除額）</span>
 </div>
 <div class="form-group">
 <label>住民税所得割額（任意・入力すると精度が上がります）</label>
 <div class="input-prefix">
-<input id="furusato-jumin-shotokuwari" oninput="clearFurusatoResult()" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 280000" type="text"/>
+<input id="furusato-jumin-shotokuwari" oninput="editFurusatoField(this)" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();calcFurusato();}" placeholder="例: 280000" type="text"/>
 </div>
 <span style="font-size:0.75rem; color:var(--text-muted);">※ 特別徴収税額決定通知書の「所得割」欄 or 役員報酬シミュレーションから自動取込</span>
 </div>
@@ -1128,6 +1128,7 @@ function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
   const text = String(value ?? '').trim()
     .replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   if (!text && optional) return 0;
+  if (text.includes(',') && text.includes('、')) return NaN;
   const match = text.match(/^[￥¥]?\p{Zs}*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+|\d{1,3}(?:[\p{Zs}]+\d{3})+))(\.\d+)?\p{Zs}*円?$/u);
   if (!match || (fraction === 'reject' && match[2])) return NaN;
   // 円未満を切り捨てる場合は、数値への変換で繰り上がらないよう整数部分だけを使う。
@@ -1316,10 +1317,16 @@ function updateMoneyFlow() {
 
   var rows = [];
 
-  // 売上 → 法人
-  if (d.corpIncome + d.companySocialIns > 0) rows.push(['売上 ' + revenue + '万', '法人', d.corpIncome + d.companySocialIns]);
+  // 売上で賄えない経費・会社負担分は別の入口から示す（図は万円単位）。
+  var fundedExpenses = Math.min(revenue, d.expenses);
+  var available = revenue - d.salary - fundedExpenses;
+  var expenseGap = d.expenses - fundedExpenses;
+  var socialGap = Math.max(0, d.companySocialIns - available);
+  if (available > 0) rows.push(['売上 ' + revenue + '万', '法人', available]);
+  if (socialGap > 0) rows.push(['資金不足', '法人', socialGap]);
+  if (expenseGap > 0) rows.push(['資金不足', 'その他経費', expenseGap]);
   if (d.salary > 0) rows.push(['売上 ' + revenue + '万', '役員報酬', d.salary]);
-  if (d.expenses > 0) rows.push(['売上 ' + revenue + '万', 'その他経費', d.expenses]);
+  if (fundedExpenses > 0) rows.push(['売上 ' + revenue + '万', 'その他経費', fundedExpenses]);
 
   // 法人 → 各税・留保
   if (d.totalCorpTax > 0) rows.push(['法人', '法人税等', d.totalCorpTax]);
@@ -1362,6 +1369,10 @@ function updateMoneyFlow() {
 
   // サマリー
   var sumHtml = '';
+  var gap = socialGap + expenseGap;
+  if (gap > 0) {
+    sumHtml += '<div style="width:100%; color:var(--danger);">資金不足は約' + gap.toLocaleString() + '万円です。売上・報酬・経費を見直してください。</div>';
+  }
   sumHtml += '<div style="flex:1; min-width:120px; background:var(--surface-blue); border-radius:8px; padding:12px; text-align:center;">';
   sumHtml += '<div style="font-size:0.75rem; color:var(--text-muted);">個人手取り (NET)</div>';
   sumHtml += '<div style="font-size:1.3rem; font-weight:700; color:var(--accent);">' + d.personalTakeHome.toLocaleString() + '万円</div></div>';
@@ -2079,7 +2090,7 @@ initParttime();
 <li><a href="https://x.com/shikajiro/status/2039252859796291878" target="_blank">@shikajiro「欲しいツールはgeminiに作ってもらえる」（着想元）</a></li>
 <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm" target="_blank">国税庁 No.2260 所得税の税率</a></li>
 <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1410.htm" target="_blank">国税庁 No.1410 給与所得控除</a></li>
-<li><a href="https://www.kyoukaikenpo.or.jp/g7/cat330/sb3150/r06/r6ryougakuhyou3gatukara/" target="_blank">協会けんぽ 都道府県別保険料額表</a></li>
+<li><a href="https://www.kyoukaikenpo.or.jp/g7/cat330/sb3150/r08/r8ryougakuhyou3gatukara/" target="_blank">協会けんぽ 令和8年度保険料額表</a></li>
 <li>社会保険料: 標準報酬月額テーブル（50等級）・協会けんぽ大阪R8料率（介護保険込み）</li>
 <li>法人税等: 実効税率方式（800万以下25%・超35%）— 「必要売上計算」と同一ロジック</li>
 <li>所得税・住民税・給与所得控除: 「役員報酬シミュレーション」と同一ロジック</li>
@@ -2660,10 +2671,36 @@ function clearFurusatoResult() {
   document.getElementById('furusato-result').innerHTML = '';
 }
 
+var furusatoImportFailed = false;
+function editFurusatoField(field) {
+  field.dataset.source = '';
+  if (field !== document.getElementById('furusato-client') && field !== document.getElementById('furusato-year')) {
+    if (furusatoImportFailed) document.getElementById('furusato-import-msg').style.display = 'none';
+    furusatoImportFailed = false;
+  }
+  clearFurusatoResult();
+}
+
 function importFromYakuin() {
   clearFurusatoResult();
+  furusatoImportFailed = true;
+  ['income', 'deduction', 'jumin-shotokuwari', 'client', 'year'].forEach(function(id) {
+    var field = document.getElementById('furusato-' + id);
+    if (field.dataset.source !== 'yakuin') return;
+    field.value = id === 'year' ? field.dataset.previousYear : '';
+    field.dataset.source = '';
+  });
+  function setImported(id, value) {
+    var field = document.getElementById('furusato-' + id);
+    if (id === 'year') field.dataset.previousYear = field.value;
+    field.value = value;
+    field.dataset.source = 'yakuin';
+  }
   var msg = document.getElementById('furusato-import-msg');
   try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('yakuin-save-failed')) {
+      throw new Error('保存失敗');
+    }
     var raw = localStorage.getItem('yakuin_furusato');
     if (!raw) {
       msg.style.display = 'block';
@@ -2672,14 +2709,18 @@ function importFromYakuin() {
       return;
     }
     var d = JSON.parse(raw);
-    if (d.year != null) {
-      if (!['R6', 'R7', 'R8'].includes(d.year)) throw new Error('対象外の年分です');
-      document.getElementById('furusato-year').value = d.year;
+    // 途中で失敗した場合に手入力を上書きしないよう、反映前に確認する。
+    if (d.year != null && !['R6', 'R7', 'R8'].includes(d.year)) throw new Error('対象外の年分です');
+    var amounts = [d.monthly, d.kyuyoShotoku, d.shotokuKojo];
+    if (d.juminShotokuWari != null) amounts.push(d.juminShotokuWari);
+    if (!amounts.every(Number.isSafeInteger) || (d.clientName != null && typeof d.clientName !== 'string')) {
+      throw new Error('保存内容が不完全です');
     }
-    document.getElementById('furusato-income').value = d.kyuyoShotoku;
-    document.getElementById('furusato-deduction').value = d.shotokuKojo;
-    if (d.juminShotokuWari != null) document.getElementById('furusato-jumin-shotokuwari').value = d.juminShotokuWari;
-    document.getElementById('furusato-client').value = d.clientName || '';
+    if (d.year != null) setImported('year', d.year);
+    setImported('income', d.kyuyoShotoku);
+    setImported('deduction', d.shotokuKojo);
+    setImported('jumin-shotokuwari', d.juminShotokuWari ?? '');
+    setImported('client', d.clientName || '');
     // 前に入力した別の人の人数を残さない
     document.getElementById('furusato-haigusha').value = '';
     document.getElementById('furusato-seimei').value = '';
@@ -2687,11 +2728,13 @@ function importFromYakuin() {
     msg.style.display = 'block';
     msg.style.color = 'var(--accent)';
     var label = d.clientName ? d.clientName + '　' : '';
-    msg.textContent = label + '月額' + d.monthly.toLocaleString() + '円　取込日時: ' + d.savedAt;
+    msg.textContent = label + '月額' + d.monthly.toLocaleString() + '円　取込日時: ' + d.savedAt
+      + (d.juminShotokuWari == null ? '　所得割額がないため、空欄のまま計算すると概算になります。' : '　所得割額は役員報酬からの概算です。');
+    furusatoImportFailed = false;
   } catch(e) {
     msg.style.display = 'block';
     msg.style.color = 'var(--danger)';
-    msg.textContent = 'データの読み込みに失敗しました。';
+    msg.textContent = '役員報酬の結果を読み込めませんでした。役員報酬を再計算してから取り込んでください。';
   }
 }
 
@@ -2765,6 +2808,10 @@ function furusatoSeimeiDiff(kojo) {
 
 function calcFurusato() {
   clearFurusatoResult();
+  if (furusatoImportFailed) {
+    alert('取り込めませんでした。もう一度取り込むか、金額を手で入力し直してください。');
+    return;
+  }
   var income = parseAmount(document.getElementById('furusato-income').value);
   var deduction = parseAmount(document.getElementById('furusato-deduction').value);
   var yearKey = document.getElementById('furusato-year').value;
@@ -2802,7 +2849,7 @@ function calcFurusato() {
       alert('住民税所得割額を数字で入力してください');
       return;
     }
-    juuminMode = 'exact'; // 実額入力
+    juuminMode = document.getElementById('furusato-jumin-shotokuwari').dataset.source === 'yakuin' ? 'yakuin' : 'exact';
   } else {
     // 住民税課税所得 ≈ 所得税課税所得 + 基礎控除の差 + 配偶者・扶養・障害者控除の差 + 生命保険料控除の差
     var kisoKojoDiff = incomeTaxKisoKojo(income, yearKey) - residentKisoKojo(income);

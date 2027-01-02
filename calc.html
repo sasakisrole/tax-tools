@@ -192,6 +192,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 <button type="button" role="tab" id="tab-hist" aria-controls="view-hist" aria-selected="false" data-view="hist" tabindex="-1">履歴</button>
 </div>
 
+<div id="hist-warning" role="alert" style="color:var(--danger)" hidden></div>
+
 <!-- ===== 電卓 ===== -->
 <section id="view-calc" role="tabpanel" aria-labelledby="tab-calc" style="display:flex; flex-direction:column; gap:8px; flex:1;">
 <div class="display">
@@ -387,7 +389,7 @@ function weekday(ymd){ return WEEKDAYS[new Date(Date.UTC(ymd.y, ymd.m - 1, ymd.d
 
 // --- 数値の表示 ---
 // 浮動小数の誤差（0.1+0.2 など）を有効数字 15 桁で丸める。
-function tidy(x){ return Number.isFinite(x) ? Number(x.toPrecision(15)) : x; }
+function tidy(x){ return Number.isFinite(x) && !Number.isInteger(x) ? Number(x.toPrecision(15)) : x; }
 function groupInt(s){ return s.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 // 入力途中の文字列（"1234." や "-0.50" など）も桁区切りして表示する。
 function formatEntry(s){
@@ -421,13 +423,29 @@ function addExact(a, b){
 function applyOp(a, op, b){
   if (op === '+') return addExact(a, b);
   if (op === '-') return addExact(a, -b);
-  if (op === '*') return tidy(a * b);
-  if (op === '/') return b === 0 ? NaN : tidy(a / b);
+  if (op === '*') return exactResult(a, op, b, 0);
+  if (op === '/') return exactResult(a, op, b, 0);
   return b;
 }
 // % キー: a + b% → a の b%を足す、a − b% → 引く、a × b% → a の b%、a ÷ b% → a ÷ (b/100)、単独の b% → b/100。
+function percentResult(a, op, b){ return exactResult(a, op, b, 2); }
+// a × b または a ÷ b（shift が2なら b は%）。途中の積が大きくても、割り切れる結果の1円を失わない。
+function exactResult(a, op, b, shift){
+  if (op === '/' && b === 0) return NaN;
+  if ([a, b].every(function(x){ return Number.isFinite(x) && Math.abs(x) <= Number.MAX_SAFE_INTEGER; })) {
+    // 12.5 なら 125 と小数1桁。指数表記になった小数にも対応する。
+    var digits = function(x){ return BigInt(String(x).split('e')[0].replace('.', '')); };
+    var x = digits(a), y = digits(b);
+    var ten = function(n){ return 10n ** BigInt(n); };
+    var numerator = op === '/' ? x * ten(decimals(b) + shift) : x * y;
+    var denominator = op === '/' ? y * ten(decimals(a)) : ten(decimals(a) + decimals(b) + shift);
+    if (numerator % denominator === 0n) return Number(numerator / denominator);
+  }
+  var unit = shift ? 100 : 1;
+  return tidy(op === '/' ? a / (b / unit) : a * b / unit);
+}
 function percentValue(acc, op, b){
-  if (op === '+' || op === '-') return tidy(acc * b / 100);
+  if (op === '+' || op === '-') return percentResult(acc, op, b);
   return tidy(b / 100);
 }
 
@@ -489,7 +507,7 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
     if (state.error) return;
     if (state.acc !== null && state.op && (!state.fresh || state.entry === '')) {
       var r = applyOp(state.acc, state.op, current());
-      if (!Number.isFinite(r)) { fail(); return; }
+      if (invalidResult(r)) return;
       state.acc = r;
       setEntryNumber(r);
     } else if (state.acc === null || !state.op || !state.fresh) {
@@ -504,7 +522,7 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
     if (state.error || state.acc === null || !state.op) return;
     var a = state.acc, op = state.op, b = current();
     var r = applyOp(a, op, b);
-    if (!Number.isFinite(r)) { fail(); return; }
+    if (invalidResult(r)) return;
     var exprText = formatNumber(a) + ' ' + OP_LABEL[op] + ' ' + formatNumber(b);
     state.acc = null; state.op = null;
     setEntryNumber(r);
@@ -521,10 +539,8 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
     var p = percentValue(state.acc === null ? 0 : state.acc, state.op, b);
     if (state.acc !== null && state.op) {
       var a = state.acc, op = state.op;
-      var r = applyOp(a, op, p);
-      if (op === '*') r = tidy(a * b / 100);
-      if (op === '/') r = b === 0 ? NaN : tidy(a / (b / 100));
-      if (!Number.isFinite(r)) { fail(); return; }
+      var r = op === '*' || op === '/' ? percentResult(a, op, b) : applyOp(a, op, p);
+      if (invalidResult(r)) return;
       var exprText = formatNumber(a) + ' ' + OP_LABEL[op] + ' ' + formatNumber(b) + '%';
       state.acc = null; state.op = null;
       setEntryNumber(r);
@@ -538,7 +554,15 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
       render();
     }
   }
-  function fail(){ state = newCalcState(); state.error = true; setDetail('計算できません（0 で割っています）', true); render(); }
+  function invalidResult(r){
+    if (Number.isFinite(r) && Math.abs(r) <= Number.MAX_SAFE_INTEGER) return false;
+    state = newCalcState();
+    state.error = true;
+    setDetail(Number.isNaN(r) ? '計算できません（0 で割っています）' :
+      '計算途中の数が大きすぎます。数を小さくして計算し直してください。', true);
+    render();
+    return true;
+  }
 
   // 税務ボタンは表示中の数値（計算途中なら先に = を済ませた値）を対象にする。
   function targetAmount(){
@@ -662,15 +686,25 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
 
   // --- 履歴（localStorage のみ。外部へは送らない） ---
   function loadHistory(){
+    var warning = $('hist-warning');
     try {
-      var list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
-      return Array.isArray(list) ? list : [];
-    } catch (err) { return []; }
+      var raw = localStorage.getItem(HIST_KEY);
+      var list = raw == null ? [] : JSON.parse(raw);
+      if (Array.isArray(list) && list.every(function(h){ return h && Number.isFinite(h.value); })) {
+        warning.textContent = '';
+        warning.hidden = true;
+        return list;
+      }
+    } catch (err) { /* 保存先を開けない場合も履歴を上書きしない */ }
+    warning.textContent = '履歴を読み込めず、保存を止めています。ページを開き直しても直らないときは、履歴の画面で「履歴をすべて消す」を押すと、また保存できます。';
+    warning.hidden = false;
+    return null;
   }
   function saveHistory(list){ try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); } catch (err) {} }
   function addHistory(label, value, detail){
     if (!Number.isFinite(value)) return;
     var list = loadHistory();
+    if (!list) return;
     list.unshift({ label: String(label), value: tidy(value), detail: detail ? String(detail) : '' });
     saveHistory(list.slice(0, HIST_MAX));
   }
@@ -678,8 +712,9 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
     var list = loadHistory();
     var ul = $('hist-list');
     ul.textContent = '';
-    $('hist-empty').hidden = list.length > 0;
-    $('hist-clear').hidden = list.length === 0;
+    $('hist-empty').hidden = !list || list.length > 0;
+    $('hist-clear').hidden = !!list && list.length === 0;
+    if (!list) return;
     list.forEach(function(h){
       if (!h || typeof h.value !== 'number') return;
       var li = document.createElement('li');
@@ -730,10 +765,13 @@ function newCalcState(){ return { acc: null, op: null, entry: '0', fresh: true, 
 
   function calcAdd(){
     var base = parseYmd($('d-base').value);
-    var raw = ($('d-days').value || '').replace(/[,，\s]/g, '').replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/^[−ー－]/, '-');
+    var raw = ($('d-days').value || '').trim().replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/^[−ー－]/, '-');
     if (!base) { setOut('d-add-out', ['基準日を入れてください'], true); return; }
-    if (!/^-?\d{1,6}$/.test(raw)) { setOut('d-add-out', ['日数を整数で入れてください'], true); return; }
-    var n = parseInt(raw, 10);
+    if (!/^-?(?:\d{1,6}|\d{1,3}[,， 　]\d{3})$/.test(raw)) {
+      setOut('d-add-out', ['日数は6桁以内の整数を1つ入れてください。区切る場合は3桁ごとにしてください。'], true);
+      return;
+    }
+    var n = parseInt(raw.replace(/[,， 　]/, ''), 10);
     var r = addDays(base, n);
     var lines = [dateLine(r), '基準日 ' + dateLine(base) + ' の ' + Math.abs(n) + '日' + (n < 0 ? '前' : '後')];
     setOut('d-add-out', lines);

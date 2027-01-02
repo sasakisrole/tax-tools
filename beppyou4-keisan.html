@@ -657,6 +657,7 @@ function parseAmount(value, { optional = false, fraction = 'truncate' } = {}) {
   const text = String(value ?? '').trim()
     .replace(/[０-９，．＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   if (!text && optional) return 0;
+  if (text.includes(',') && text.includes('、')) return NaN;
   const match = text.match(/^[￥¥]?\p{Zs}*([+-]?(?:\d+|\d{1,3}(?:[,、]\d{3})+|\d{1,3}(?:[\p{Zs}]+\d{3})+))(\.\d+)?\p{Zs}*円?$/u);
   if (!match || (fraction === 'reject' && match[2])) return NaN;
   // 円未満を切り捨てる場合は、数値への変換で繰り上がらないよう整数部分だけを使う。
@@ -781,6 +782,7 @@ function normalizeMoneyText(value, finalMode) {
   const text = String(value ?? "").trim().replace(/^[－ー―−‐‑△▲]\p{Zs}*/u, "-");
   if (text === "-") return finalMode ? "" : "-";
   const amount = parseAmount(text, { fraction: "reject" });
+  if (!finalMode && Object.is(amount, -0)) return "-0";
   return Number.isFinite(amount) ? String(amount) : text;
 }
 
@@ -814,6 +816,10 @@ function formatYen(value) {
   return formatNumber(value) + "円";
 }
 
+function invalidAmountLabel(label, value) {
+  return /[,，]/.test(value) && value.includes("、") ? label + "（金額は1件ずつ入力してください）" : label;
+}
+
 function getRows(kind, invalidFields, blankFields) {
   invalidFields = invalidFields || [];
   blankFields = blankFields || [];
@@ -821,9 +827,11 @@ function getRows(kind, invalidFields, blankFields) {
   return Array.from(lists[kind].querySelectorAll(".adjust-row")).map(function(row, index) {
     const preset = row.querySelector(".preset-select").value || "custom";
     const label = row.querySelector(".label-input").value.trim();
-    const parsedAmount = parseMoney(row.querySelector(".amount-input").value);
+    const rawAmount = row.querySelector(".amount-input").value;
+    const parsedAmount = parseMoney(rawAmount);
     if (parsedAmount === null) {
-      invalidFields.push(label ? kindLabels[kind] + "「" + label + "」" : kindLabels[kind] + " " + (index + 1) + "行目");
+      const field = label ? kindLabels[kind] + "「" + label + "」" : kindLabels[kind] + " " + (index + 1) + "行目";
+      invalidFields.push(invalidAmountLabel(field, rawAmount));
     }
     // 初期表示のプリセット行は名前だけ入っているのが既定なので、人が自分で項目名を書いた custom 行だけを
     // 「金額の入れ忘れ」として数える（既定行を数えると起動直後から常に告知が出てノイズになる）
@@ -851,8 +859,8 @@ function collectData(blankFields, invalidFieldsOut) {
   const invalidFields = invalidFieldsOut || [];
   const parsedCurrentProfit = parseMoney(document.getElementById("current-profit").value);
   const parsedLossCarryforward = parseMoney(document.getElementById("loss-carryforward").value);
-  if (parsedCurrentProfit === null) invalidFields.push("当期利益又は当期欠損の額");
-  if (parsedLossCarryforward === null) invalidFields.push("欠損金等の当期控除額");
+  if (parsedCurrentProfit === null) invalidFields.push(invalidAmountLabel("当期利益又は当期欠損の額", document.getElementById("current-profit").value));
+  if (parsedLossCarryforward === null) invalidFields.push(invalidAmountLabel("欠損金等の当期控除額", document.getElementById("loss-carryforward").value));
   // 欠損金等の当期控除額は空欄が普通なので数えない。所得金額が0円に見える原因になるのは当期利益側
   if (typeof parsedCurrentProfit === "undefined") blankFields.push("当期利益又は当期欠損の額");
   const data = {
@@ -868,17 +876,31 @@ function collectData(blankFields, invalidFieldsOut) {
     setStorageStatus("無効な金額欄があります: " + invalidFields.join("、"));
     return null;
   }
+  if (!calculate(data)) {
+    invalidFields.push("途中の合計が大きすぎて1円単位で計算できません。入力額を確認してください。");
+    setStorageStatus(invalidFields[0]);
+    return null;
+  }
   setStorageStatus("");
   return data;
 }
 
 function calculate(data) {
-  const additionTotal = data.additions.reduce(function(sum, item) { return sum + (item.amount ?? 0); }, 0);
-  const subtractionTotal = data.subtractions.reduce(function(sum, item) { return sum + (item.amount ?? 0); }, 0);
-  const tentative = (data.currentProfit ?? 0) + additionTotal - subtractionTotal;
-  const afterTentativeTotal = data.afterTentative.reduce(function(sum, item) { return sum + (item.amount ?? 0); }, 0);
-  const total = tentative + afterTentativeTotal;
-  const income = total - (data.lossCarryforward ?? 0);
+  // 途中で1円単位の精度を失ったら、後で差し引いても結果に使わない。
+  function add(a, b) {
+    const sum = a + b;
+    return Number.isSafeInteger(sum) ? sum : NaN;
+  }
+  function sumRowsChecked(rows) {
+    return rows.reduce((sum, item) => add(sum, item.amount ?? 0), 0);
+  }
+  const additionTotal = sumRowsChecked(data.additions);
+  const subtractionTotal = sumRowsChecked(data.subtractions);
+  const tentative = add(add(data.currentProfit ?? 0, additionTotal), -subtractionTotal);
+  const afterTentativeTotal = sumRowsChecked(data.afterTentative);
+  const total = add(tentative, afterTentativeTotal);
+  const income = add(total, -(data.lossCarryforward ?? 0));
+  if (!Number.isFinite(income)) return null;
   return {
     additionTotal: additionTotal,
     subtractionTotal: subtractionTotal,
@@ -1033,7 +1055,10 @@ function loadSelected() {
   const store = readStore();
   const saved = store.savedSets[key];
   if (!validSavedSet(saved)) return;
-  applyData(normalizeLoadedData(saved.data));
+  if (!applyData(normalizeLoadedData(saved.data))) {
+    setStorageStatus("保存した金額を計算できません。表示された金額を確認して修正してください。");
+    return;
+  }
   setStorageStatus("読込しました: " + saved.name);
 }
 
@@ -1063,21 +1088,27 @@ function normalizeLoadedData(data) {
   }
   normalized.additions = Array.isArray(normalized.additions) ? normalized.additions : [];
   normalized.subtractions = Array.isArray(normalized.subtractions) ? normalized.subtractions : [];
-  // 旧形式の未定義・数値文字列は従来どおり数値化し、明示的な null だけ空欄に戻す。
-  if (normalized.lossCarryforward !== null) normalized.lossCarryforward = Number(normalized.lossCarryforward || 0);
-  if (normalized.currentProfit !== null) normalized.currentProfit = Number(normalized.currentProfit || 0);
+  // 旧形式の未定義は従来どおり0、明示的な空欄は空欄に戻す。読めない値は入力欄に残す。
+  function loadedAmount(value) {
+    if (value === undefined) return 0;
+    if (value !== null && typeof value !== "number" && typeof value !== "string") return "読取不可";
+    const parsed = parseMoney(value);
+    return parsed === null ? String(value) : parsed ?? null;
+  }
+  normalized.lossCarryforward = loadedAmount(normalized.lossCarryforward);
+  normalized.currentProfit = loadedAmount(normalized.currentProfit);
   return normalized;
 }
 
 function applyData(data) {
-  document.getElementById("current-profit").value = Number.isFinite(data.currentProfit) ? formatNumber(data.currentProfit) : "";
-  document.getElementById("loss-carryforward").value = Number.isFinite(data.lossCarryforward) ? formatNumber(data.lossCarryforward) : "";
+  document.getElementById("current-profit").value = Number.isFinite(data.currentProfit) ? formatNumber(data.currentProfit) : String(data.currentProfit ?? "");
+  document.getElementById("loss-carryforward").value = Number.isFinite(data.lossCarryforward) ? formatNumber(data.lossCarryforward) : String(data.lossCarryforward ?? "");
   clearRows();
   fillRows("additions", data.additions);
   fillRows("subtractions", data.subtractions);
   fillRows("afterTentative", data.afterTentative);
   ensureEmptyRows();
-  updateResults();
+  return updateResults();
 }
 
 function fillRows(kind, rows) {
